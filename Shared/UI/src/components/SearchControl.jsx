@@ -14,9 +14,9 @@ export default function SearchControl({open,onOpenChange,value,onValueChange,wal
   if(!toolbar?.closest('[data-presentation=mobile]'))return;
   const actions=[...toolbar.children].filter(node=>node!==search&&node.matches('.mv-button,.mv-back'));
   const measure=()=>{
-   const box=toolbar.getBoundingClientRect(),visualWidth=Math.min(toolbar.clientWidth,440),left=box.right-visualWidth;
-   const coverage=actions.map(action=>{const rect=action.getBoundingClientRect();return open&&left<rect.right&&box.right>rect.left;});
-   const sample=`${toolbar.clientWidth}px`,target=`${visualWidth/1.16}px`;
+   const box=toolbar.getBoundingClientRect(),cs=getComputedStyle(toolbar),padL=parseFloat(cs.paddingLeft)||0,padR=parseFloat(cs.paddingRight)||0,innerWidth=Math.max(0,toolbar.clientWidth-padL-padR),visualWidth=Math.min(innerWidth,440),rightEdge=box.right-padR,left=rightEdge-visualWidth;
+   const coverage=actions.map(action=>{const rect=action.getBoundingClientRect();return open&&left<rect.right&&rightEdge>rect.left;});
+   const sample=`${innerWidth}px`,target=`${visualWidth/1.16}px`;
    if(search.style.getPropertyValue('--search-expanded-width')!==sample)search.style.setProperty('--search-expanded-width',sample);
    if(search.style.getPropertyValue('--search-target-width')!==target)search.style.setProperty('--search-target-width',target);
    actions.forEach((action,index)=>{const covered=coverage[index];if(action.dataset.searchOccluded!==String(covered))action.dataset.searchOccluded=String(covered);if(action.inert!==covered)action.inert=covered;});

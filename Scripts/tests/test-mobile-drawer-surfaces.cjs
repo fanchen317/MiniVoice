@@ -15,7 +15,7 @@ app.whenReady().then(async()=>{try{
    await click('[aria-label=打开侧边栏]');
    while(await js("document.querySelector('main').dataset.style!=="+JSON.stringify(style))){await click('.mv-brand-logo');await until("document.querySelector('main').dataset.styleBusy==='false'",'Style switch pending');}
    await click('[aria-label=关闭侧边栏]');
-   if(style==='library')await click('.mv-list-tools [aria-label=正在播放]');
+   if(style==='library' && !await js("document.querySelector('main').classList.contains('is-player')"))await click('.mv-dock [aria-label=展开正在播放]');
    for(const theme of ['light','dark']){
     await click('[aria-label=打开侧边栏]');await click('.mv-drawer [aria-label=设置]');
     await js(`Array.from(document.querySelectorAll('.mv-mobile-settings button')).find(n=>n.textContent.startsWith(${JSON.stringify(theme==='light'?'浅色模式':'深色模式')})).click();true`);await wait(200);await click('[aria-label=关闭弹窗]');

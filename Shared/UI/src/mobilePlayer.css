@@ -64,12 +64,13 @@
  [data-presentation=mobile][data-host=iOS]{--mv-chrome-y:max(var(--mv-safe-top,0px),var(--mv-safe-bottom,0px))}
  [data-presentation=mobile][data-host=iOS].style-wall .mv-toolbar{top:calc(var(--mv-chrome-y) + 14px)}
  [data-presentation=mobile][data-host=iOS] .mv-drawer-shade{padding-top:calc(var(--mv-chrome-y) + 12px);padding-bottom:calc(var(--mv-chrome-y) + 12px)}
- [data-presentation=mobile][data-host=iOS]:not(.style-wall){padding-top:calc(var(--mv-chrome-y) + 8px);padding-bottom:calc(var(--mv-chrome-y) + 8px)}
+ [data-presentation=mobile][data-host=iOS]:not([data-duo=true]):not(.style-wall){padding-top:max(12px,var(--mv-safe-top,0px));padding-bottom:max(12px,var(--mv-safe-bottom,0px))}
+ [data-presentation=mobile][data-host=iOS][data-duo=true]:not(.style-wall){padding-top:calc(var(--mv-safe-top,0px) + 14px);padding-bottom:calc(var(--mv-safe-bottom,0px) + 8px)}
 }
 
 /* Avoid filter-backed scrolling row textures in WKWebView. Emphasis remains
    opacity-based; pointer scrolling must not leave a focused row outline. */
-[data-presentation=mobile][data-host=iOS] .mv-lyric-lines button{filter:none!important;transition:opacity 220ms ease;-webkit-tap-highlight-color:transparent}
+[data-presentation=mobile][data-host=iOS] .mv-lyric-lines button{filter:none!important;transition:opacity 220ms ease,background-color 180ms ease,scale 180ms cubic-bezier(.22,1,.36,1);-webkit-tap-highlight-color:transparent}
 [data-presentation=mobile][data-host=iOS] .mv-lyric-lines button:focus:not(:focus-visible){outline:none}
 
 /* Full circular targets share the same content inset as title and artist. */
@@ -91,7 +92,6 @@
 .mv-workspace[data-presentation=mobile] :is(.mv-favorite,.mv-button:has([data-icon=heart])):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* Search uses the same outer material as the other toolbar actions.
    Its persistent host still owns the growing/expanded/collapsing phases. */
-.mv-workspace[data-presentation=mobile] .mv-toolbar>.mv-search-control{transition:width 360ms cubic-bezier(.2,.8,.2,1),scale 240ms cubic-bezier(.2,.8,.2,1),border-radius 360ms cubic-bezier(.2,.8,.2,1)}
 .mv-workspace[data-presentation=mobile] .mv-search-control::before{content:none}
 .mv-search-control[data-phase=growing],.mv-search-control[data-phase=collapsing]{scale:1.08}
 .mv-workspace[data-presentation=mobile] .mv-search-control input{appearance:none;-webkit-appearance:none;background:transparent!important;border:0;border-radius:0;box-shadow:none!important;outline:0}
@@ -108,15 +108,29 @@
 .mv-workspace[data-presentation=mobile] .wp-player.is-expanded .wp-controls>.artwork-mode-toggle{margin-left:0}
 /* Mac reference: one search symbol moves with the left edge of the field;
    the lens stays enlarged after opening, with one spring/ease for reversal. */
-.mv-workspace[data-presentation=mobile] .mv-toolbar>.mv-search-control{transform-origin:calc(100% - var(--search-side)/2) 50%;transition:width 360ms cubic-bezier(.2,.8,.2,1),scale 360ms cubic-bezier(.2,.8,.2,1),translate 360ms cubic-bezier(.2,.8,.2,1);scale:1;translate:0 0}
-.mv-workspace[data-presentation=mobile] .mv-search-control:is([data-phase=growing],[data-phase=expanded]){scale:1.16;translate:0 -2px}
-.mv-workspace[data-presentation=mobile] .mv-search-control:is([data-phase=collapsing],[data-phase=closed]){scale:1;translate:0 0}
+.mv-workspace[data-presentation=mobile] .mv-toolbar>.mv-search-control{transform-origin:calc(100% - var(--search-side)/2) 50%;transition:width 360ms cubic-bezier(.2,.8,.2,1),border-radius 360ms cubic-bezier(.2,.8,.2,1),scale 360ms cubic-bezier(.2,.8,.2,1),translate 360ms cubic-bezier(.2,.8,.2,1);scale:1;translate:0 0}
+.mv-workspace[data-presentation=mobile]:not([data-wall-chrome=hidden]) .mv-search-control:is([data-phase=growing],[data-phase=expanded]){scale:1.16;translate:0 -2px}
+.mv-workspace[data-presentation=mobile]:not([data-wall-chrome=hidden]) .mv-search-control:is([data-phase=collapsing],[data-phase=closed]){scale:1;translate:0 0}
+/* In wall style, search shares the exact same conceal/reveal translate, easing,
+   and opacity timing as menu, dock, and settings when exiting fullscreen artwork. */
+.mv-workspace[data-presentation=mobile].style-wall .mv-toolbar>.mv-search-control{
+ transition:width 360ms cubic-bezier(.2,.8,.2,1),border-radius 360ms cubic-bezier(.2,.8,.2,1),scale 360ms cubic-bezier(.2,.8,.2,1),translate var(--wall-chrome-motion) var(--wall-chrome-ease),opacity 280ms ease,visibility 0s;
+}
+.mv-workspace[data-presentation=mobile].style-wall[data-wall-chrome=hidden] .mv-toolbar>.mv-search-control{
+ translate:calc(100% + max(var(--mv-safe-right,0px),var(--mv-chrome-search-right,0px)) + 40px) 0;
+ opacity:0;visibility:hidden;pointer-events:none;
+ transition:width 360ms cubic-bezier(.2,.8,.2,1),border-radius 360ms cubic-bezier(.2,.8,.2,1),scale 360ms cubic-bezier(.2,.8,.2,1),translate var(--wall-chrome-motion) var(--wall-chrome-ease),opacity 280ms ease,visibility 0s var(--wall-chrome-motion);
+}
 .mv-workspace[data-presentation=mobile] .mv-search-control[data-open=true]{width:var(--search-target-width)}
 .mv-workspace[data-presentation=mobile] .mv-search-control>.mv-button{left:0;right:auto}
 .mv-workspace[data-presentation=mobile] .mv-search-control>.mv-search-leading{display:none}
 .mv-workspace[data-presentation=mobile] .mv-search-control input{left:calc(var(--search-side) - 10px);width:calc(100% - var(--search-side) - 4px)}
-@media(prefers-reduced-motion:reduce){.mv-workspace[data-presentation=mobile] .mv-search-control{scale:1!important;translate:0 0!important}}
-.reduce-motion .mv-search-control{scale:1!important;translate:0 0!important}
+@media(prefers-reduced-motion:reduce){
+ .mv-workspace[data-presentation=mobile]:not([data-wall-chrome=hidden]) .mv-search-control{scale:1!important;translate:0 0!important}
+ .mv-workspace[data-presentation=mobile].style-wall .mv-toolbar>.mv-search-control{transition:none!important}
+}
+.reduce-motion .mv-workspace[data-presentation=mobile]:not([data-wall-chrome=hidden]) .mv-search-control{scale:1!important;translate:0 0!important}
+.reduce-motion .mv-workspace[data-presentation=mobile].style-wall .mv-toolbar>.mv-search-control{transition:none!important}
 /* Preview cards have no T toggle: the artwork button starts the trailing group. */
 .mv-workspace[data-presentation=mobile] .wp-player.is-expanded.is-preview .wp-controls>.artwork-mode-toggle{margin-left:auto}
 /* The four wall controls need stable contrast over arbitrary cover art. Keep
@@ -168,7 +182,7 @@
 [data-presentation=mobile][data-host=iOS].style-wall .mv-drawer{height:100%}
 [data-presentation=mobile][data-host=iOS][data-table-mode=true]>.mv-drawer-shade{top:var(--mv-fold-mid);--mv-safe-top:var(--mv-fold-gap)}
 [data-presentation=mobile][data-host=iOS][data-table-mode=true]>.mv-modal-shade{--mv-safe-top:0px}
-[data-presentation=mobile][data-host=iOS][data-table-mode=true]>.mv-scene .mv-toolbar{top:calc(var(--mv-fold-gap) + 14px)}
+[data-presentation=mobile][data-host=iOS][data-table-mode=true].style-wall>.mv-scene .mv-toolbar{top:calc(var(--mv-fold-gap) + 14px)}
 [data-presentation=mobile][data-host=iOS].style-wall>.mv-scan-status{top:calc(var(--mv-safe-top,0px) + 14px)}
 [data-presentation=mobile][data-host=iOS][data-table-mode=true].style-wall>.mv-scan-status{top:calc(var(--mv-fold-bottom) + 14px)}
 /* The top title occupies the free leading corner; a trailing status strip
@@ -182,48 +196,405 @@
 [data-presentation=mobile][data-host=iOS]:not([data-duo=true]).style-wall{--mv-wall-control-bottom:var(--mv-safe-bottom,0px)}
 
 /* Every style uses the lower physical region in table posture. */
-[data-presentation=mobile][data-host=iOS][data-table-mode=true]:not(.style-wall)>.mv-scene{position:absolute;top:calc(var(--mv-fold-mid) + var(--mv-fold-gap) + 8px);left:calc(var(--mv-safe-left,0px) + 16px);right:calc(var(--mv-safe-right,0px) + 16px);bottom:calc(var(--mv-safe-bottom,0px) + 8px);height:auto;--mv-safe-top:0px;gap:8px}
-[data-presentation=mobile][data-host=iOS][data-table-mode=true]:not(.style-wall)>.mv-drawer-shade{padding-top:12px;padding-bottom:calc(var(--mv-safe-bottom,0px) + 12px)}
-[data-presentation=mobile][data-host=iOS][data-table-mode=true]:not(.style-wall)>.mv-scan-status{top:calc(var(--mv-fold-mid) + var(--mv-fold-gap) + 8px)}
+[data-presentation=mobile][data-host=iOS][data-table-mode=true]:not(.style-wall)>.mv-scene{position:absolute;top:calc(var(--mv-fold-mid) + var(--mv-fold-gap) + 6px);left:var(--mv-duo-pad-left,calc(var(--mv-safe-left,0px) + 18px));right:var(--mv-duo-pad-right,calc(var(--mv-safe-right,0px) + 18px));bottom:var(--mv-duo-pad-bottom,14px);height:auto;--mv-safe-top:0px;gap:var(--mv-duo-toolbar-gap,8px)}
+[data-presentation=mobile][data-host=iOS][data-table-mode=true]:not(.style-wall) .mv-toolbar{height:48px;flex:0 0 48px}
+[data-presentation=mobile][data-host=iOS][data-table-mode=true]:not(.style-wall) .mv-toolbar>.mv-button{width:48px;height:48px}
+[data-presentation=mobile][data-host=iOS]:is([data-table-mode=true],[data-region-landscape=true]):not(.style-wall) .mv-toolbar .mv-search-control{--search-side:48px}
 
-/* Landscape composition is selected by the physical lower region, not the whole display. */
- [data-presentation=mobile][data-host=iOS][data-table-mode=true][data-region-landscape=true]:not(.style-wall).is-player>.mv-scene{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:48px minmax(0,1fr) auto;gap:8px 16px}
- [data-presentation=mobile][data-host=iOS][data-table-mode=true][data-region-landscape=true]:not(.style-wall).is-player .mv-toolbar{grid-column:1/-1;grid-row:1}
- [data-presentation=mobile][data-host=iOS][data-table-mode=true][data-region-landscape=true]:not(.style-wall).is-player :is(.mv-body,.mv-player-page){display:contents!important}
- [data-presentation=mobile][data-host=iOS][data-table-mode=true][data-region-landscape=true]:not(.style-wall).is-player .mv-library{display:none!important}
- [data-presentation=mobile][data-host=iOS][data-table-mode=true][data-region-landscape=true]:not(.style-wall).is-player .mv-hero{grid-column:1;grid-row:2;display:grid;grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:minmax(0,1fr) auto;gap:6px 4px;padding:0;min-height:0;width:min(100%,320px);justify-self:center;align-self:stretch;align-items:center}
- [data-presentation=mobile][data-host=iOS][data-table-mode=true][data-region-landscape=true]:not(.style-wall).is-player .mv-cover{grid-column:1/-1;grid-row:1;width:100%;height:100%;min-height:0;max-height:none;aspect-ratio:auto;border-radius:16px}
- [data-presentation=mobile][data-host=iOS][data-table-mode=true][data-region-landscape=true]:not(.style-wall).is-player .mv-cover img{width:100%;height:100%;object-fit:contain}
- [data-presentation=mobile][data-host=iOS][data-table-mode=true][data-region-landscape=true]:not(.style-wall).is-player .mv-track-meta{grid-column:1;grid-row:2;min-width:0;text-align:left}
- [data-presentation=mobile][data-host=iOS][data-table-mode=true][data-region-landscape=true]:not(.style-wall).is-player .mv-track-meta h1{font-size:16px;line-height:1.35;margin:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
- [data-presentation=mobile][data-host=iOS][data-table-mode=true][data-region-landscape=true]:not(.style-wall).is-player .mv-track-meta p{font-size:12px;line-height:1.4;margin:2px 0 0}
- [data-presentation=mobile][data-host=iOS][data-table-mode=true][data-region-landscape=true]:not(.style-wall).is-player .mv-track-meta small{font-size:11px;line-height:1.4}
- [data-presentation=mobile][data-host=iOS][data-table-mode=true][data-region-landscape=true]:not(.style-wall).is-player .mv-track-meta :is(p,small){display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
- [data-presentation=mobile][data-host=iOS][data-table-mode=true][data-region-landscape=true]:not(.style-wall).is-player .mv-hero>.mv-button{position:static;grid-column:2;grid-row:2;min-width:44px;min-height:44px;width:44px;height:44px}
- [data-presentation=mobile][data-host=iOS][data-table-mode=true][data-region-landscape=true]:not(.style-wall).is-player .mv-lyrics{grid-column:2;grid-row:2/4;height:auto;min-height:0;width:100%;margin:0}
- [data-presentation=mobile][data-host=iOS][data-table-mode=true][data-region-landscape=true]:not(.style-wall).is-player .mv-dock{grid-column:1;grid-row:3;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:32px 48px;gap:0;width:min(100%,320px);justify-self:center;padding:0;border:0;background:none!important;box-shadow:none;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;min-height:80px}
- [data-presentation=mobile][data-host=iOS][data-table-mode=true][data-region-landscape=true]:not(.style-wall).is-player .mv-dock>.mv-now{display:none}
- [data-presentation=mobile][data-host=iOS][data-table-mode=true][data-region-landscape=true]:not(.style-wall).is-player .mv-dock .mv-seek{grid-row:1;grid-column:1;width:100%;min-width:0;gap:6px;font-size:10px}
- [data-presentation=mobile][data-host=iOS][data-table-mode=true][data-region-landscape=true]:not(.style-wall).is-player .mv-transport{grid-row:2;width:100%;justify-content:space-between;gap:0}
- [data-presentation=mobile][data-host=iOS][data-table-mode=true][data-region-landscape=true]:not(.style-wall).is-player .mv-transport .mv-button{display:grid;width:44px;height:44px}
- [data-presentation=mobile][data-host=iOS][data-table-mode=true][data-region-landscape=true]:not(.style-wall).is-player .mv-transport .selected{width:48px;height:48px}
- [data-presentation=mobile][data-host=iOS][data-table-mode=true][data-region-landscape=true]:not(.style-wall).is-player .lyrics-expanded .mv-hero{display:none!important}
- [data-presentation=mobile][data-host=iOS][data-table-mode=true][data-region-landscape=true]:not(.style-wall).is-player:has(.lyrics-expanded) .mv-lyrics{grid-column:1/-1}
- [data-presentation=mobile][data-host=iOS][data-table-mode=true][data-region-landscape=true]:not(.style-wall).is-player:has(.lyrics-expanded) .mv-dock{grid-column:1/-1;grid-row:4;width:100%;grid-template-columns:minmax(140px,1fr) minmax(200px,1fr);grid-template-rows:48px;min-height:48px;gap:24px}
- [data-presentation=mobile][data-host=iOS][data-table-mode=true][data-region-landscape=true]:not(.style-wall).is-player:has(.lyrics-expanded) .mv-dock .mv-seek{grid-column:1;grid-row:1}
- [data-presentation=mobile][data-host=iOS][data-table-mode=true][data-region-landscape=true]:not(.style-wall).is-player:has(.lyrics-expanded) .mv-transport{grid-column:2;grid-row:1}
+[data-presentation=mobile][data-host=iOS][data-table-mode=true]:not(.style-wall)>.mv-scan-status{top:calc(var(--mv-fold-mid) + var(--mv-fold-gap) + 6px)}
 
-/* Book posture keeps each content column away from the real fold margins. */
-[data-presentation=mobile][data-host=iOS][data-book-mode=true]:not(.style-wall).is-player>.mv-scene{grid-template-columns:minmax(0,calc(var(--mv-book-end) - var(--mv-safe-left,0px) - 16px)) minmax(0,1fr);column-gap:calc(var(--mv-book-start) - var(--mv-book-end) + 16px)}
-[data-presentation=mobile][data-host=iOS][data-book-mode=true].style-library:not(.is-player)>.mv-scene{display:grid;grid-template-columns:minmax(0,calc(var(--mv-book-end) - var(--mv-safe-left,0px) - 16px)) minmax(0,1fr);grid-template-rows:48px minmax(0,1fr) auto;gap:8px calc(var(--mv-book-start) - var(--mv-book-end) + 16px)}
+/* Localize corner occlusions on iPhone Duo so library & simple utilize full width cleanly. */
+.mv-workspace[data-host=iOS][data-presentation=mobile][data-duo=true]:not([data-table-mode=true]):is(.style-simple,.style-library){
+ padding-top:var(--mv-duo-pad-top,calc(var(--mv-safe-top,0px) + 14px));
+ padding-left:var(--mv-duo-pad-left,calc(var(--mv-safe-left,0px) + 16px));
+ padding-right:var(--mv-duo-pad-right,calc(var(--mv-safe-right,0px) + 16px));
+ padding-bottom:var(--mv-duo-pad-bottom,calc(var(--mv-safe-bottom,0px) + 8px));
+}
+.mv-workspace[data-host=iOS][data-presentation=mobile]:not(.style-wall)>.mv-scene.is-drawer-behind{
+ transform:translateY(6px) scale(.96);
+}
+.mv-workspace[data-host=iOS][data-presentation=mobile][data-duo=true]:is(.style-simple,.style-library)>.mv-scene{
+ gap:var(--mv-duo-toolbar-gap,12px);
+ row-gap:var(--mv-duo-toolbar-gap,12px);
+}
+.mv-workspace[data-host=iOS][data-presentation=mobile][data-duo=true]:is(.style-simple,.style-library) .mv-toolbar{
+ padding-left:var(--mv-duo-toolbar-left,0px);
+ padding-right:var(--mv-duo-toolbar-right,0px);
+}
+.mv-workspace[data-host=iOS][data-presentation=mobile][data-duo=true]:is(.style-simple,.style-library) .mv-toolbar .mv-search-control{
+ right:var(--mv-duo-toolbar-right,0px);
+}
+/* Sleek 30px translation capsule inside 44px touch target, unified with WallPlayer. */
+.mv-workspace[data-presentation=mobile]:not(.style-wall) .mv-lyrics>.mv-button{
+ right:8px;top:6px;width:44px;height:44px;min-width:44px;min-height:44px;
+}
+.mv-workspace[data-presentation=mobile]:not(.style-wall) .mv-lyrics .mv-translation-toggle{
+ position:absolute;right:54px;top:6px;z-index:2;isolation:isolate;
+ min-height:44px;min-width:64px;padding:5px 11px;border-radius:100px;
+ border:0!important;background:transparent!important;box-shadow:none;
+ font-size:11px;font-weight:700;line-height:18px;letter-spacing:.8px;
+ color:var(--translation-ink)!important;
+ --translation-ink:#078665;--translation-fill:#07866524;--translation-line:#07866580;
+}
+.mv-workspace[data-presentation=mobile].theme-dark:not(.style-wall) .mv-lyrics .mv-translation-toggle{
+ --translation-ink:#75f0c7;--translation-fill:#29bf922e;--translation-line:#61e6b788;
+}
+.mv-workspace[data-presentation=mobile]:not(.style-wall) .mv-lyrics .mv-translation-toggle[aria-pressed=false]{
+ --translation-ink:var(--muted);--translation-fill:#808c8618;--translation-line:var(--border);font-weight:600;
+}
+.mv-workspace[data-presentation=mobile].theme-dark:not(.style-wall) .mv-lyrics .mv-translation-toggle[aria-pressed=false]{
+ --translation-ink:#c8d4ce;--translation-fill:#ffffff12;--translation-line:#ffffff45;font-weight:600;
+}
+.mv-workspace[data-presentation=mobile]:not(.style-wall) .mv-lyrics .mv-translation-toggle::before{
+ content:'';position:absolute;inset:7px 0;border-radius:100px;
+ background:var(--translation-fill);border:1px solid var(--translation-line);
+ z-index:-1;pointer-events:none;
+}
+.mv-workspace[data-presentation=mobile]:not(.style-wall) .mv-lyrics:not(:has(>.mv-button)) .mv-translation-toggle{
+ right:12px;
+}
+/* Keep scrolling lyric lines clear of top-right translation/expand actions on all mobile layouts. */
+.mv-workspace[data-presentation=mobile]:not(.style-wall) .mv-lyrics .mv-lyric-lines{
+ mask-image:linear-gradient(to bottom,transparent 0px,transparent 44px,#000 68px,#000 calc(100% - min(7%,28px)),transparent 100%);
+ -webkit-mask-image:linear-gradient(to bottom,transparent 0px,transparent 44px,#000 68px,#000 calc(100% - min(7%,28px)),transparent 100%);
+}
+.mv-workspace[data-host=iOS][data-presentation=mobile][data-duo=true]:not([data-book-mode=true]):is(.style-simple,.style-library) .mv-section-title{
+ padding-right:calc(16px + var(--mv-duo-body-top-right,0px));
+}
+.mv-workspace[data-host=iOS][data-presentation=mobile][data-duo=true].is-player:is(.style-simple,.style-library) .lyrics-expanded .mv-lyrics>.mv-button{
+ right:calc(8px + var(--mv-duo-body-top-right,0px));
+}
+.mv-workspace[data-host=iOS][data-presentation=mobile][data-duo=true].is-player:is(.style-simple,.style-library) .lyrics-expanded .mv-lyrics .mv-translation-toggle{
+ right:calc(54px + var(--mv-duo-body-top-right,0px));
+}
+.mv-workspace[data-host=iOS][data-presentation=mobile][data-duo=true].is-player:is(.style-simple,.style-library) .lyrics-expanded .mv-lyrics:not(:has(>.mv-button)) .mv-translation-toggle{
+ right:calc(12px + var(--mv-duo-body-top-right,0px));
+}
+.mv-workspace[data-host=iOS][data-presentation=mobile][data-duo=true].style-simple:not([data-region-landscape=true]) .mv-hero,
+.mv-workspace[data-host=iOS][data-presentation=mobile][data-duo=true][data-book-mode=true].style-library:not(.is-player) .mv-hero{
+ padding-right:var(--mv-duo-body-top-right,0px);
+}
+.mv-workspace[data-presentation=mobile]:not(.style-wall) .mv-lyric-shell{
+ --mv-scroll-rail-top:var(--mv-duo-rail-top,48px);
+}
+/* Compact outer portrait hero keeps full song title legible beside the 84px status zone. */
+@media (max-width: 520px) {
+ .mv-workspace[data-host=iOS][data-presentation=mobile][data-duo=true].style-simple:not([data-region-landscape=true]) .mv-hero{
+  gap:14px;padding-left:2px;
+ }
+ .mv-workspace[data-host=iOS][data-presentation=mobile][data-duo=true].style-simple:not([data-region-landscape=true]) .mv-cover{
+  width:112px;height:112px;border-radius:18px;
+ }
+ .mv-workspace[data-host=iOS][data-presentation=mobile][data-duo=true].style-simple:not([data-region-landscape=true]) .mv-track-meta h1{
+  font-size:20px;
+ }
+}
+
+/* Center modals horizontally on Duo while keeping tall sheets clear of corner occlusions. */
+.mv-workspace[data-host=iOS][data-presentation=mobile][data-duo=true]:is(.style-simple,.style-library) > .mv-modal-shade {
+ --mv-dialog-safe-top: max(0px, calc(var(--mv-duo-modal-top, var(--mv-safe-top, 0px)) - var(--mv-dialog-top, 0px)));
+ padding-left: var(--mv-duo-pad-left, calc(var(--mv-safe-left, 0px) + 16px));
+ padding-right: var(--mv-duo-pad-right, calc(var(--mv-safe-right, 0px) + 16px));
+ padding-bottom: var(--mv-duo-pad-bottom, calc(var(--mv-safe-bottom, 0px) + 12px));
+}
+.mv-workspace[data-host=iOS][data-presentation=mobile][data-table-mode=true]:is(.style-simple,.style-library) > .mv-modal-shade {
+ top: var(--mv-fold-mid);
+ height: calc(100% - var(--mv-fold-mid));
+ padding-top: calc(var(--mv-fold-gap) + 12px);
+}
+
+/* Size non-wall drawers against their usable physical pane: standard bar iPhones
+   respect Dynamic Island / Home Indicator; Duo uses symmetric vertical centering. */
+.mv-workspace[data-host=iOS][data-presentation=mobile]:is(.style-simple,.style-library) > .mv-drawer-shade {
+ container: catalog-drawer / size;
+ padding-top: calc(var(--mv-safe-top, 0px) + 10px);
+ padding-bottom: max(16px, var(--mv-safe-bottom, 0px));
+ padding-left: calc(var(--mv-safe-left, 0px) + 12px);
+ padding-right: calc(var(--mv-safe-right, 0px) + 12px);
+}
+@media (orientation: landscape) {
+ .mv-workspace[data-host=iOS][data-presentation=mobile]:not([data-duo=true]):is(.style-simple,.style-library) > .mv-drawer-shade {
+  padding-top: max(14px, var(--mv-safe-bottom, 0px));
+  padding-bottom: max(14px, var(--mv-safe-bottom, 0px));
+ }
+}
+.mv-workspace[data-host=iOS][data-presentation=mobile][data-duo=true]:is(.style-simple,.style-library) > .mv-drawer-shade {
+ padding-top: var(--mv-drawer-pad-y, max(16px, var(--mv-safe-bottom, 0px)));
+ padding-bottom: var(--mv-drawer-pad-y, max(16px, var(--mv-safe-bottom, 0px)));
+ padding-left: calc(var(--mv-drawer-safe-left, var(--mv-safe-left, 0px)) + 12px);
+ padding-right: calc(var(--mv-drawer-safe-right, var(--mv-safe-right, 0px)) + 12px);
+}
+.mv-workspace[data-host=iOS][data-book-mode=true]:is(.style-simple,.style-library) > :is(.mv-drawer-shade,.mv-modal-shade) {
+ padding-right: max(calc(var(--mv-drawer-safe-right, var(--mv-safe-right, 0px)) + 12px), calc(100% - var(--mv-book-end) + 12px));
+}
+/* Both drawers use a single full-height leading column. Leave a full touch target
+   outside the panel even on the narrow cover display. */
+@container catalog-drawer (min-width: 0px) {
+ .mv-workspace[data-host=iOS]:is(.style-simple,.style-library) .mv-drawer {
+  align-self: stretch;
+  height: 100%;
+  width: min(336px, calc(100% - 44px));
+  max-width: 100%;
+  padding: 12px;
+  gap: 6px;
+ }
+ .mv-workspace[data-host=iOS]:is(.style-simple,.style-library) .mv-drawer > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0 2px 6px;
+ }
+ .mv-workspace[data-host=iOS]:is(.style-simple,.style-library) .mv-drawer header > div {
+  flex: 1;
+  min-width: 0;
+ }
+ .mv-workspace[data-host=iOS]:is(.style-simple,.style-library) .mv-drawer header strong {
+  display: block;
+  font-size: 18px;
+  line-height: 1.25;
+ }
+ .mv-workspace[data-host=iOS]:is(.style-simple,.style-library) .mv-drawer header small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.4;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+ }
+ .mv-workspace[data-host=iOS]:is(.style-simple,.style-library) .mv-drawer header > .mv-button:not(.mv-brand-logo) {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+ }
+ .mv-workspace[data-host=iOS].style-simple .mv-drawer > nav {
+  order: 1; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 2px;
+  padding: 2px; border-radius: 14px; background: var(--mv-panel-control);
+ }
+ .mv-workspace[data-host=iOS].style-simple .mv-drawer > nav > button {
+  min-height: 44px; justify-content: center; gap: 7px; margin: 0; padding: 4px;
+  font-size: 15px; border: 1px solid transparent; border-radius: 12px;
+ }
+ .mv-workspace[data-host=iOS]:is(.style-simple,.style-library) .mv-drawer nav button[aria-current=page] {
+  background: var(--mv-nav-selected); color: var(--mv-nav-active); border-color: var(--mv-panel-line);
+ }
+ .mv-catalog-filter {display: flex; align-items: center; order: 2; flex: none; gap: 8px}
+ .mv-catalog-filter > span {white-space: nowrap; color: var(--mv-nav-secondary); font-size: 12px}
+ .mv-workspace[data-host=iOS].style-simple .mv-catalog-filter .mv-drawer-search {
+  order: 0; flex: 1; min-width: 0; height: 44px; margin: 0;
+ }
+ .mv-workspace[data-host=iOS].style-simple .mv-sidebar-catalog {
+  margin: 0; padding: 0; border: 0; border-radius: 0;
+ }
+ .mv-workspace[data-host=iOS].style-library .mv-drawer > nav {padding: 0; border-radius: 0}
+ .mv-workspace[data-host=iOS].style-library .mv-drawer nav button {
+  gap: 12px; min-height: 44px; margin: 0; padding: 8px 12px;
+ }
+ .mv-workspace[data-host=iOS].style-library .mv-playlist-nav-row > button:last-child {min-width: 44px}
+ .mv-catalog-actions {
+  display: flex; align-items: center; gap: 4px; flex: none; border-top: 1px solid var(--mv-panel-line);
+  padding-top: 3px; color: var(--mv-nav-secondary); font-size: 14px;
+ }
+ .mv-catalog-actions > button {
+  display: flex; align-items: center; justify-content: center; gap: 6px; flex: 1; min-width: 44px; min-height: 44px;
+  padding: 4px; border: 0; border-radius: 10px; background: transparent; color: var(--mv-nav-ink);
+ }
+ .mv-catalog-actions > button:disabled {opacity: .45}
+ .mv-catalog-actions > button:active {background: var(--mv-panel-selection)}
+ .mv-catalog-actions .mv-icon {width: 18px; height: 18px}
+ .mv-catalog-actions > span {flex: 1; white-space: nowrap}
+}
+@container catalog-drawer (max-height: 460px) {
+ .mv-workspace[data-host=iOS]:is(.style-simple,.style-library) .mv-drawer {padding: 10px 12px; gap: 4px}
+ .mv-workspace[data-host=iOS].style-library .mv-drawer nav h3 {padding: 8px 12px 4px}
+}
+
+/* Unified iOS 2-column landscape player (bar iPhones + Duo flat/outer/table/book):
+   left [cover + metadata + transport] and right [lyrics] fill full usable width & height,
+   aligning cover top and transport bottom flush with the lyrics card. */
+.mv-workspace[data-presentation=mobile][data-host=iOS]:not(.style-wall) .mv-cover>img{
+ border-radius:18px;
+}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-region-landscape=true]:not(.style-wall).is-player{
+ --mv-lp-top-gap:var(--mv-duo-toolbar-gap,10px);
+}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-region-landscape=true]:not([data-book-mode=true]):not(.style-wall).is-player>.mv-scene{
+ display:grid;
+ grid-template-columns:var(--mv-lp-left,256px) minmax(0,1fr);
+ grid-template-rows:48px var(--mv-lp-top-gap,10px) minmax(0,1fr) auto;
+ column-gap:var(--mv-lp-gap,22px);
+ row-gap:0;
+}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-region-landscape=true]:not(.style-wall).is-player .mv-toolbar{
+ grid-column:1/-1;
+ grid-row:1;
+ margin:0;
+}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-region-landscape=true]:not(.style-wall).is-player :is(.mv-body,.mv-player-page){
+ display:contents!important;
+}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-region-landscape=true]:not(.style-wall).is-player .mv-library{
+ display:none!important;
+}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-region-landscape=true]:not(.style-wall).is-player .mv-hero{
+ grid-column:1;
+ grid-row:3;
+ display:grid;
+ flex-direction:unset;
+ grid-template-columns:minmax(0,1fr) 44px;
+ grid-template-rows:minmax(0,1fr) auto;
+ gap:8px 6px;
+ padding:0;
+ margin:0 0 8px;
+ min-height:0;
+ height:auto;
+ width:100%;
+ justify-self:start;
+ align-self:stretch;
+ align-items:center;
+ text-align:left;
+}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-region-landscape=true]:not(.style-wall).is-player .mv-cover{
+ grid-column:1/-1;
+ grid-row:1;
+ width:min(100%,var(--mv-lp-cover,240px));
+ height:min(100%,var(--mv-lp-cover,240px));
+ max-height:100%;
+ aspect-ratio:1;
+ align-self:start;
+ justify-self:center;
+ border-radius:18px;
+ overflow:hidden;
+}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-region-landscape=true]:not(.style-wall).is-player .mv-cover img{
+ width:100%;
+ height:100%;
+ object-fit:cover;
+ border-radius:18px;
+}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-region-landscape=true]:not(.style-wall).is-player .mv-track-meta{
+ grid-column:1;
+ grid-row:2;
+ min-width:0;
+ max-width:none;
+ text-align:left;
+}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-region-landscape=true]:not(.style-wall).is-player .mv-track-meta h1{
+ font-size:16px;
+ line-height:1.35;
+ margin:0;
+ white-space:nowrap;
+ text-overflow:ellipsis;
+ overflow:hidden;
+}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-region-landscape=true]:not(.style-wall).is-player .mv-track-meta p{
+ font-size:12px;
+ line-height:1.4;
+ margin:2px 0 0;
+}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-region-landscape=true]:not(.style-wall).is-player .mv-track-meta small{
+ font-size:11px;
+ line-height:1.4;
+}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-region-landscape=true]:not(.style-wall).is-player .mv-track-meta :is(p,small){
+ display:block;
+ white-space:nowrap;
+ text-overflow:ellipsis;
+ overflow:hidden;
+}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-region-landscape=true]:not(.style-wall).is-player .mv-hero>.mv-button{
+ position:static;
+ grid-column:2;
+ grid-row:2;
+ min-width:44px;
+ min-height:44px;
+ width:44px;
+ height:44px;
+}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-region-landscape=true]:not([data-book-mode=true]):not(.style-wall).is-player .mv-lyrics{
+ grid-column:2;
+ grid-row:3/5;
+ height:auto;
+ min-height:0;
+ width:100%;
+ margin:0;
+}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-region-landscape=true]:not(.style-wall).is-player .mv-dock{
+ grid-column:1;
+ grid-row:4;
+ display:grid;
+ grid-template-columns:minmax(0,1fr);
+ grid-template-rows:26px 46px;
+ gap:0;
+ width:100%;
+ justify-self:start;
+ align-self:end;
+ padding:0;
+ border:0;
+ background:none!important;
+ box-shadow:none;
+ backdrop-filter:none!important;
+ -webkit-backdrop-filter:none!important;
+ min-height:72px;
+}
+@media (max-height: 500px) {
+ .mv-workspace[data-presentation=mobile][data-host=iOS][data-region-landscape=true]:not(.style-wall).is-player .mv-hero{
+  gap:6px 6px;
+  margin:0 0 6px;
+ }
+ .mv-workspace[data-presentation=mobile][data-host=iOS][data-region-landscape=true]:not(.style-wall).is-player .mv-dock{
+  grid-template-rows:22px 44px;
+  min-height:66px;
+ }
+}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-region-landscape=true]:not(.style-wall).is-player .mv-dock>.mv-now{display:none}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-region-landscape=true]:not(.style-wall).is-player .mv-dock .mv-seek{grid-row:1;grid-column:1;width:100%;min-width:0;gap:6px;font-size:10px}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-region-landscape=true]:not(.style-wall).is-player .mv-transport{grid-row:2;width:100%;justify-content:space-between;gap:0}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-region-landscape=true]:not(.style-wall).is-player .mv-transport .mv-button{display:grid;width:44px;height:44px}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-region-landscape=true]:not(.style-wall).is-player .mv-transport .selected{width:46px;height:46px}
+
+/* Book posture keeps each content column flush in its physical pane around the fold. */
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-book-mode=true]:not(.style-wall).is-player>.mv-scene{
+ display:grid;
+ grid-template-columns:minmax(0,calc(var(--mv-book-end) - var(--mv-duo-pad-left,calc(var(--mv-safe-left,0px) + 16px)))) minmax(0,1fr);
+ grid-template-rows:48px var(--mv-duo-toolbar-gap,12px) minmax(0,1fr) auto;
+ column-gap:calc(var(--mv-book-start) - var(--mv-book-end));
+ row-gap:0;
+}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-book-mode=true]:not(.style-wall).is-player :is(.mv-hero,.mv-dock){
+ grid-column:1;
+ width:min(100%,var(--mv-lp-left,424px));
+ justify-self:start;
+}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-book-mode=true]:not(.style-wall).is-player .mv-hero{grid-row:3}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-book-mode=true]:not(.style-wall).is-player .mv-dock{grid-row:4}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-book-mode=true]:not(.style-wall).is-player .mv-lyrics{
+ grid-column:2;
+ grid-row:3/5;
+ height:auto;
+ min-height:0;
+ width:100%;
+ margin:0;
+}
+[data-presentation=mobile][data-host=iOS][data-book-mode=true].style-library:not(.is-player)>.mv-scene{display:grid;grid-template-columns:minmax(0,calc(var(--mv-book-end) - var(--mv-duo-pad-left,calc(var(--mv-safe-left,0px) + 16px)))) minmax(0,1fr);grid-template-rows:48px minmax(0,1fr) auto;gap:var(--mv-duo-toolbar-gap,12px) calc(var(--mv-book-start) - var(--mv-book-end))}
 [data-presentation=mobile][data-host=iOS][data-book-mode=true].style-library:not(.is-player) .mv-toolbar{grid-column:1/-1;grid-row:1}
 [data-presentation=mobile][data-host=iOS][data-book-mode=true].style-library:not(.is-player) .mv-body{display:contents}
 [data-presentation=mobile][data-host=iOS][data-book-mode=true].style-library:not(.is-player) .mv-library{grid-column:1;grid-row:2}
 [data-presentation=mobile][data-host=iOS][data-book-mode=true].style-library:not(.is-player) .mv-player-page{display:flex!important;grid-column:2;grid-row:2/4}
 [data-presentation=mobile][data-host=iOS][data-book-mode=true].style-library:not(.is-player) .mv-dock{grid-column:1;grid-row:3;grid-template-columns:minmax(0,1fr) auto;height:auto}
 [data-presentation=mobile][data-host=iOS][data-book-mode=true].style-library:not(.is-player) .mv-dock .mv-seek{grid-column:1/-1}
-[data-presentation=mobile][data-host=iOS][data-book-mode=true].style-library:not(.is-player) .mv-hero{gap:12px;padding:0}
+[data-presentation=mobile][data-host=iOS][data-book-mode=true].style-library:not(.is-player) .mv-hero{gap:12px;padding:0;flex-direction:row;text-align:left}
+[data-presentation=mobile][data-host=iOS][data-book-mode=true].style-library:not(.is-player) .mv-hero>.mv-button{position:static;margin-left:auto}
 [data-presentation=mobile][data-host=iOS][data-book-mode=true].style-library:not(.is-player) .mv-cover{width:96px;height:96px;flex:none}
+
+/* Expanded search stays in the trailing physical pane. */
+.mv-workspace[data-host=iOS][data-book-mode=true]:is(.style-simple,.style-library) .mv-search-control {
+ max-width: calc((100vw - var(--mv-book-start) - var(--mv-duo-pad-right, calc(var(--mv-safe-right, 0px) + 16px)) - var(--mv-duo-toolbar-right, 0px) - 12px) / 1.16);
+}
+.mv-workspace[data-host=iOS][data-book-mode=true].is-player:not(.style-wall):has(.lyrics-expanded) .mv-hero {
+ display:grid!important;
+}
 
 /* Inner-display wall controls avoid only intersecting system occlusions. */
 .mv-workspace[data-presentation=mobile][data-host=iOS][data-wall-localized=true].style-wall .mv-toolbar{left:var(--mv-chrome-menu-left);right:var(--mv-chrome-search-right);top:0;height:56px}

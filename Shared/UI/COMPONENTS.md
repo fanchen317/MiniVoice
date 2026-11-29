@@ -785,3 +785,13 @@ Duo Wall 聚焦区域补充（2026-11-11）：`Wall` 读取 localized 内容左�
 固定分辨率主体识别缓存：`Wall` 的 `artworkAnalysisFixedQuality` 默认关闭，以保留宿主根据最终视口升级采样的行为；调用方确认识别器使用固定输入尺寸时可开启，使同一图片的进行中和已完成主体识别跨视口比例复用。图片内容版本变化仍重算，读取失败不视为成功缓存；不同视口各自重新计算裁切位置。桌面音乐墙的统一离线识别器同样使用该策略。`artwork-composition.test.mjs` 同时验证固定输入复用及传统质量升级路径。
 
 离线识图预计算：`useArtworkIndexing` 由播放页面持有，按封面内容身份去重，在应用可见且用户空闲时逐张启动；指针、触摸、键盘、滚轮或页面隐藏会延后下一项，卸载停止调度。识别模型在独立 Worker 中运行，图片的本地缓存只保存检测框；无持久存储或写入失败时停止后台遍历，正常点击仍可按需分析。移动端缓存维护同时显示识图条目并清理该缓存，清理前迟到的结果不能重新写入，清理后暂停预计算，下一次检查曲库或目录内容变化时恢复；单张缓存失败跳过，持久存储不可用时限频重试。封面版本改变或检测模型版本变化会产生新的缓存身份；不能把后台任务当作扫描完成或设备性能验收。
+
+### iOS 音乐库、简易侧栏、横屏双栏满幅与统一歌词点击反馈
+
+PortablePlayer 持有开合状态，DrawerLayer 保留同一面板节点承接反向动画，并以侧栏在遮罩内的实际静止右边缘加阴影余量（`shadeLeft + panel.offsetLeft + panel.offsetWidth + 36`）计算收起态屏外位移，确保在具备左侧挖孔/灵动岛安全留白的横屏姿态下，侧栏打开与关闭均完整滑入和滑出屏幕左边缘，不会停留在屏内再瞬时隐藏。侧栏顶部品牌入口统一展示应用图标、`⇄` 样式切换角标与品牌提示语 `"音乐让生活更美好"`。侧栏打开后主场景原位对称下沉缩放（`translateY(6px) scale(.96)`）并暂停接收输入，不做横向推挤以免右侧控件出屏截断。菜单按钮通过 `aria-expanded` 反映开合。姿态变化只重新排版，搜索、目录选择与歌单导航继续使用原有状态和 ActionButton；`SearchControl` 展开宽度扣除工具栏左右内边距。
+
+`duoCatalogLayout` 与 `landscapePlayerMetrics` 纯模型求解 iPhone Duo 六种姿态及直板 iPhone 横屏下的局部遮挡、折痕边界与双栏尺寸：展开横屏与半折横屏左缘对齐侧栏按钮、右缘避开右侧系统状态栏并与搜索按钮齐平；闭合外屏横屏仅局部右移左上挖孔旁的侧栏按钮，正文区恢复全宽；半折竖屏下半区统一 48px 工具圆钮并收紧上下留白。横屏/分屏双栏布局隐藏冗余的「展开歌词」按钮（仅竖屏单栏保留并切换 `expand/collapse` 图标），左栏正方形封面按可用高度自动放大，使封面顶缘、底部控制栏底缘与右侧歌词卡片顶底逐像素齐平；`译文 · 开` 采用统一的 44px 命中区 + 30px 胶囊外观，`ScrollRail` 读取 `--mv-scroll-rail-top` 避让顶部按钮与角落遮挡。
+
+`ActionButton` 支持 `feedback="lyric"` 语义档位，供 `Lyrics`（简易/音乐库）与 `ScrollingLyrics`（音乐墙聚焦卡片、全屏展开及 Duo 半折上半屏）共用：按下记录 `data-mv-pressed` 并施加 `.985` 独立 `scale` 与圆角半透明底衬（不改写行定位 `transform`），滑动超过 8px 或父画布进入拖动时立即清除按压态，有效点按触发 `180ms` `data-mv-tapped` 确认高亮及一次 `FeedbackContext` 触感反馈，减弱动态关闭缩放与过渡。`Lyrics` 仅在真实滚轮/触摸滑动时挂起自动居中，点击歌词行立即清除手动保护、同帧更新当前句并平滑滚动居中。
+
+音乐墙全屏展开与「收起播放器」返回时（`useWallChromeMotion`），`SearchControl`（`.mv-toolbar>.mv-search-control`）在 `.style-wall` 下与侧栏按钮、播放栏、音乐墙设置按钮严格共用同一 `--wall-chrome-motion`（`420ms`）、`--wall-chrome-ease`（`cubic-bezier(.22,1,.36,1)`）、`opacity 280ms ease` 及 `visibility` 延迟；退场位移同时纳入 `--mv-safe-right` 与 `--mv-chrome-search-right`（侧栏纳入 `--mv-safe-left` 与 `--mv-chrome-menu-left`），进入全屏前收起展开态搜索框，确保 Android 与 iOS（含 Duo 局部避让）收起全屏后四颗控件同步从屏幕边缘滑入淡出。

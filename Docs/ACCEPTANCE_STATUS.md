@@ -2054,3 +2054,42 @@ iOS 的 Wall 现使用 nativeScrolling 配置：单个 WKWebView 内的 overflow
   5. **阻断滑动/惯性期间后台识图 `1024×1024` 主线程 `getImageData` 抢占**（[useArtworkIndexing.js](file:///Users/fanchen/Documents/Codex/MiniVoice/Shared/UI/src/useArtworkIndexing.js)、[artworkSubjectDetector.js](file:///Users/fanchen/Documents/Codex/MiniVoice/Shared/UI/src/artworkSubjectDetector.js)）：`useArtworkIndexing` 原仅监听 `touchstart/pointerdown` 未监听持续移动与惯性，滑行超过 2 秒即在主线程解码并同步读取 4MB 像素阻塞帧率；现补充节流的 `pointermove/touchmove/scroll/minivoice-activity` 活动续期（空闲阈值提至 `3.5s`），且 `readPixels` 先异步 `image.decode()`。
   6. **原生级甩动速度窗口与 `UIScrollView` 同阶阻尼（`tau=480ms`）+ 列表按行节流渲染**（[Wall.jsx](file:///Users/fanchen/Documents/Codex/MiniVoice/Shared/UI/src/Wall.jsx)、[PortablePlayer.jsx](file:///Users/fanchen/Documents/Codex/MiniVoice/Shared/UI/src/PortablePlayer.jsx)）：采用 `38–85ms` 抬手末段加速窗口（剔除 `<20ms` 抬手微停顿）、`tau=480ms`（对齐 iOS `0.998/ms` 自然衰减率）滑行至 `<0.1px` 无感停稳；同时 `SongList` 改为跨 `0.75` 行高再触发 React `setTop`，消除列表逐像素重渲染。
 - 已通过组件边界检查、Shared/UI 全部单测与共享前端构建；待 Android / iOS 真机回验滑动手感。
+
+## 2026-11-29 iPhone Duo 四张标注页留白消除、横屏/分屏隐藏展开歌词与全页面歌词点击反馈统一
+
+- 已修复：
+  - **四张标注页面（展开横屏、半折竖屏下半区、半折横屏、闭合外屏横屏）全面消除留白并对齐顶底边界**（`Shared/UI/src/components/duoCatalogLayout.js`、`PortablePlayer.jsx`、`mobilePlayer.css`）：
+    1. **展开横屏（`951×669`）**：移除左外侧空列与上下弹性空行，左栏左缘（`20px`）与顶部侧栏按钮严格齐平，右栏右缘（`855px`）与搜索按钮齐平并避开右侧 `84px` 系统状态栏；封面自动放大至 `396×396`，封面顶缘、播放控制底缘分别与右侧歌词卡片顶底边缘逐像素齐平。
+    2. **半折竖屏下半区（`669×475.5`）**：统一顶部侧栏与搜索按钮同为 `48×48` 外径（修复原竖屏媒体查询下搜索按钮偏大下探问题），收紧上下边距（底距 `14px`），封面放大至 `248×248` 并与右侧歌词卡顶底齐平。
+    3. **半折横屏（`951×669`，纵向折痕 `455.5–495.5`）**：左半屏封面与控制栏扩展至 `424px` 铺满左屏可用区（封面 `420×420`），右半屏歌词卡片与搜索按钮右缘（`855px`）齐平并完全避开右上角状态圆环，左右两屏顶底齐平。
+    4. **闭合外屏横屏（`678×466`）**：左上角摄像头挖孔（`84×82`）仅局部右移顶部侧栏按钮，`y=84` 以下的正文区域恢复全宽（左右仅留 `18px`、底距 `16px`），大幅扩展封面（`234×234`）与歌词卡片宽度；打开侧边栏时主场景按 `--mv-drawer-recess-x` 同步右退，保证侧栏左侧零露底。
+  - **横屏/分屏双栏布局隐藏「展开歌词」按钮 + 统一纤薄译文胶囊**：按用户确认方案，在横屏与半折分屏双栏布局下隐藏冗余的 `⤢ 展开歌词` 按钮，仅竖屏单栏保留（且展开后正确切换为 `collapse` 收起图标）；将简易/音乐库 `译文 · 开` 统一为与音乐墙一致的 `44px` 命中区 + `30px` 圆角胶囊，并在全移动端为 `.mv-lyric-shell` 注入 `--mv-scroll-rail-top` 防止滚动滑块触碰右上译文胶囊。
+  - **iOS 全页面点击歌词反馈与即时居中统一**（`ActionButton.jsx`、`ScrollingLyrics.jsx`、`PortablePlayer.jsx`、`foundation.css`、`wall.css`）：
+    - `ActionButton` 新增 `feedback="lyric"` 语义档位，在简易、音乐库、音乐墙（聚焦小卡与全屏展开）及 Duo 半折上半屏统一呈现柔和圆角高亮底衬、`0.985` 独立按压缩放（不破坏 `ScrollingLyrics` 行位移、取消原 `0.88→1.16` 整段弹跳）、`180ms` 轻触确认闪烁与 `UISelectionFeedbackGenerator` 单次触感反馈；滑动超过 `8px` 立即取消按压高亮。
+    - 修复 `Lyrics` 原 `onPointerDown` 无条件冻结自动居中 `2000ms` 及 `seek` 未同步刷新进度的问题：仅在实际滚轮/拖动滑动时暂停自动居中，点击任意歌词行立即同帧高亮并平滑滚动至视口中央。
+- 通过：
+  - `node Scripts/checks/check-ui-standards.mjs`（153 个源文件）；
+  - `node --test Shared/UI/test/*.test.mjs` **228/228 通过**；
+  - `bash Scripts/build/build-shared-ui.sh` 与 `bash Scripts/build/build-ios.sh simulator Debug` 模拟器应用包重新构建通过（含后台音频 `Info.plist` 校验）；
+  - Electron 48 格全量矩阵 `Scripts/tests/test-ios-duo-matrix.cjs`（Duo 6 姿态 + 普通直板机横竖屏 × 3 样式 × 深浅主题 = **48 格全部通过**，含四张目标页边距收紧、封面顶与控制底齐平歌词卡、横屏/分屏隐藏展开歌词按钮、竖屏收起图标切换、侧栏左侧零露底，以及跨页面歌词点击高亮/缩放/即时居中实测断言）与 `Scripts/tests/test-mobile-drawer-surfaces.cjs`（16 项通过），并逐张核验深浅截图。
+- 待验收：真实 iOS 27.1 Duo 模拟器（Device Hub 真实铰链姿态）及 iPhone 实机触控手感、系统键盘输入与折叠过程 GPU 合成。
+
+## 2026-11-29 Android / iOS 音乐墙全屏收起后搜索按钮出现动画与其余三钮同步修复
+
+- **根因与修复**（`Shared/UI/src/mobilePlayer.css`、`Shared/UI/src/wall.css`、`Shared/UI/src/PortablePlayer.jsx`）：
+  - `mobilePlayer.css`（晚于 `wall.css` 加载）中的 `.mv-workspace[data-presentation=mobile] .mv-toolbar>.mv-search-control` 与 `:is([data-phase=collapsing],[data-phase=closed])` 以相同 `(0,4,0)` 特异性覆盖了 `wall.css` 的 `[data-wall-chrome=hidden] .mv-search-control`，将搜索按钮的退场位移重置为 `translate: 0 0` 且移除了 `opacity 280ms ease` 与 `visibility` 过渡，导致点击全屏插图右下「收起播放器」按钮后，侧栏、播放栏与设置三个按钮从屏幕边缘平滑滑入渐显（`420ms cubic-bezier(.22,1,.36,1)` + `280ms` 淡入），唯独搜索按钮在原地瞬间闪现。
+  - 现将非全屏收起状态限定在 `:not([data-wall-chrome=hidden])`，并为 `.style-wall .mv-toolbar>.mv-search-control` 显式补齐与另外三个按钮完全一致的 `translate var(--wall-chrome-motion) var(--wall-chrome-ease)`、`opacity 280ms ease` 与 `visibility` 时序，同时兼容 iOS Duo 局部避让偏移（`--mv-chrome-search-right` / `--mv-chrome-menu-left`）确保双端各姿态下均完整退至屏外并同步滑回；进入全屏时自动收起已展开的搜索框，保证收起全屏后四颗按钮形态一致。
+- **验证通过**：
+  - `node Scripts/checks/check-ui-standards.mjs`（153 源文件）与 `Shared/UI` 228/228 单元测试通过；
+  - Electron 双端逐帧回归 `Scripts/tests/test-mobile-wall-chrome.cjs`（Android / iOS × 横竖屏 × 展开条/圆钮共 8 组 + iOS Duo 局部避让组全部通过，实测点击「收起播放器」后 `entering` 阶段四颗按钮同步具备边缘滑入中间帧且搜索与侧栏按钮位移/透明度误差 `<8px / <0.1`）及 `test-mobile-focus-surface.cjs`（搜索圆钮展开变形回归）通过；
+  - `Shared/UI` 生产包（供 Android / iOS 共用）与 `Debug-iphonesimulator/MiniVoice.app` 重新构建通过；本机当前环境未安装 Java Runtime（`javac` 缺失），Android APK 打包与双端真机观感待在具备 JDK 环境/实机上回验。
+
+## 2026-11-29 iOS / Android 侧边栏打开时后景错位与关闭未完整移出屏幕边缘修复
+
+- **根因与修复**（`Shared/UI/src/components/DrawerLayer.jsx`、`Shared/UI/src/mobilePlayer.css`、`Shared/UI/src/PortablePlayer.jsx`）：
+  1. **打开侧边栏后景主界面向右错位裁切**：此前闭合横屏为避开侧栏左侧留白对 `.mv-scene.is-drawer-behind` 施加了 `translate(82px, 8px) scale(.96)` 横向推挤，导致后方音乐库列表右上工具图标（`↑↓`）、歌曲收藏心形与底部播放栏进度条整体右移并被右屏幕边缘截断。现移除横向推挤，统一采用原位对称下沉缩放 `transform: translateY(6px) scale(.96)`，打开与关闭侧边栏时后景主页面始终原位居中、右侧零截断。
+  2. **侧边栏开关动画在距左边缘约 `62px` 处卡住并直接消失**：`DrawerLayer` 原先固定以自身宽度的 `translateX(-110%)` 作为收起终点；当外层遮罩存在左侧避让留白（如 Duo 闭合外屏横屏 `padding-left: 96px` 或灵动岛横屏 `71px`）时，`-110%` 仅移动 `-369.6px`，侧栏右缘仍停留在屏内 `x = +62.4px`（右上设置与关闭按钮仍在画面内），随后在 `320ms` 被 `visibility: hidden` 瞬间隐藏。现改为按侧栏真实静止右边缘加阴影余量动态计算屏外位移 `max(ceil(shadeLeft + panel.offsetLeft + panel.offsetWidth + 36), ceil(panel.offsetWidth * 1.12))`，使侧栏打开时从屏幕左缘外完整滑入、关闭时完整滑出屏幕左缘（`right <= -10px`）后再隐藏。
+- **验证通过**：
+  - `node Scripts/checks/check-ui-standards.mjs`（153 个源文件）与 `Shared/UI` 228/228 单元测试通过；
+  - `Scripts/tests/test-drawer-layer-motion.cjs`（新增 `96px` 左侧安全留白下进入起点与关闭完整越过 `x <= 0` 断言、中途反向与减弱动态检查）与 `Scripts/tests/test-ios-duo-matrix.cjs`（48 格全姿态校验后景水平中心零偏移、右侧零裁切且关闭后 `drawer.right <= 0`）全部通过，并核验 `outer-landscape-library-dark-drawer.png` 截图；
+  - `Shared/UI` 生产包与 `Debug-iphonesimulator/MiniVoice.app` 已重新构建通过；真机/专用模拟器实机观感待复核。

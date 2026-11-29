@@ -147,5 +147,48 @@
 .mv-wall-focused-art:not(.mv-artwork-blur){transition:object-position 420ms cubic-bezier(.2,.8,.2,1)}
 @media(prefers-reduced-motion:reduce){.mv-wall-focused-art:not(.mv-artwork-blur){transition:none}}
 .reduce-motion .mv-wall-focused-art:not(.mv-artwork-blur){transition:none}
+/* Unified iOS/mobile lyric-row press & tap feedback across Simple, Library, Wall, and Duo split-screen:
+   independent scale preserves ScrollingLyrics row translateY; soft rounded highlight veil confirms taps. */
+[data-presentation=mobile] [data-mv-feedback=lyric]{
+ --mv-lyric-tap-bg:color-mix(in srgb,var(--accent,#078665) 15%,var(--text,currentColor) 6%);
+ border-radius:12px;
+ transform-origin:left center;
+ scale:1;
+ transition:scale 180ms cubic-bezier(.22,1,.36,1),background-color 180ms ease,opacity 200ms ease;
+}
+.theme-dark[data-presentation=mobile] [data-mv-feedback=lyric]{
+ --mv-lyric-tap-bg:color-mix(in srgb,var(--accent,#54d3a9) 20%,#ffffff 10%);
+}
+[data-presentation=mobile] :is(.mv-synced-lyrics,.wp-player) [data-mv-feedback=lyric]{
+ --mv-lyric-tap-bg:rgba(255,255,255,.15);
+}
+[data-presentation=mobile] .mv-lyric-lines>[data-mv-feedback=lyric]{
+ padding:10px 12px;
+ margin-inline:-8px;
+ width:calc(100% + 16px);
+}
+[data-presentation=mobile] .mv-synced-lyrics>.mv-synced-rows>.mv-synced-line{
+ padding:.18em 10px;
+ border-radius:12px;
+ box-sizing:border-box;
+}
+[data-presentation=mobile] .mv-synced-lyrics>.mv-synced-rows>.mv-synced-line[data-placed=true]{
+ transition:transform .48s cubic-bezier(.2,.8,.2,1),opacity .24s ease,scale 180ms cubic-bezier(.22,1,.36,1),background-color 180ms ease;
+}
+[data-presentation=mobile] [data-mv-feedback=lyric]:enabled:is(:active,[data-mv-pressed=true]){
+ scale:.985;
+ background-color:var(--mv-lyric-tap-bg)!important;
+ transition-duration:70ms;
+}
+[data-presentation=mobile] [data-mv-feedback=lyric]:enabled[data-mv-tapped=true]{
+ background-color:var(--mv-lyric-tap-bg)!important;
+}
+[data-presentation=mobile] [data-mv-feedback=lyric]:enabled:not([data-active=true]):is(:active,[data-mv-pressed=true],[data-mv-tapped=true]){
+ opacity:.9!important;
+}
+.reduce-motion [data-presentation=mobile] [data-mv-feedback=lyric]{scale:1!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){
+ [data-presentation=mobile] [data-mv-feedback=lyric]{scale:1!important;transition:none!important}
+}
 :is(.wp-translation-toggle,.mv-translation-toggle,.translation-toggle)[aria-pressed=true]{background:#29bf922e!important;color:#75f0c7!important;border:1px solid #61e6b780!important;font-weight:700}
 :is(.wp-translation-toggle,.mv-translation-toggle,.translation-toggle)[aria-pressed=false]{background:#26332e!important;color:#c1cbc6!important;border:1px solid #a3b3aa70!important;font-weight:500}

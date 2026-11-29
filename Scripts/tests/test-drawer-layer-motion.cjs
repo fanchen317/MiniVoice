@@ -32,7 +32,20 @@ app.whenReady().then(async()=>{let win;try{
  check(!await js(running)&&await js("getComputedStyle(document.querySelector('.mv-drawer')).transform==='none'"),'Runtime system reduced motion retained active drawer animation');
  await win.webContents.debugger.sendCommand('Emulation.setEmulatedMedia',{features:[]});win.webContents.debugger.detach();
  await js(close);await wait(400);
- check(await js("(()=>{const p=document.querySelector('.mv-drawer'),r=document.querySelector('[data-mv-component=drawer-layer]'),m=new DOMMatrixReadOnly(getComputedStyle(p).transform);return r.inert&&m.m41<=-p.offsetWidth&&!p.getAnimations().some(a=>a.playState==='running')})()"),'Drawer did not finish at its real closed layout');
- console.log('PASS retained drawer initial idle, original motion, continuous reversal, app/system runtime reduced motion and final closed layout');
+ check(await js("(()=>{const p=document.querySelector('.mv-drawer'),r=document.querySelector('[data-mv-component=drawer-layer]'),m=new DOMMatrixReadOnly(getComputedStyle(p).transform);return r.inert&&m.m41<=-p.offsetWidth&&p.getBoundingClientRect().right<=0&&!p.getAnimations().some(a=>a.playState==='running')})()"),'Drawer did not finish at its real closed layout');
+ // Large left safe inset (e.g. Duo outer-landscape 96px padding-left): drawer must still exit completely past x=0!
+ win.setContentSize(678,466);
+ await js("document.querySelector('[data-mv-component=drawer-layer]').style.paddingLeft='96px';true");
+ await js(open);
+ const enterStart=await js("document.querySelector('.mv-drawer').getBoundingClientRect().right");
+ check(enterStart<=24,'Drawer with 96px left inset popped in inside viewport instead of entering from left edge: '+enterStart);
+ await wait(380);
+ check(await js("Math.abs(document.querySelector('.mv-drawer').getBoundingClientRect().left-96)<1.5"),'Open drawer did not land at 96px inset');
+ await js(close);await wait(240);
+ const lateCloseRight=await js("document.querySelector('.mv-drawer').getBoundingClientRect().right");
+ await wait(140);
+ const closedRight=await js("document.querySelector('.mv-drawer').getBoundingClientRect().right");
+ check(closedRight<=-10&&lateCloseRight<180,'Drawer with 96px left inset stopped inside viewport before disappearing: '+JSON.stringify({lateCloseRight,closedRight}));
+ console.log('PASS retained drawer initial idle, original motion, continuous reversal, large-left-inset full offscreen exit, runtime reduced motion and final closed layout');
  clearTimeout(timeout);win.destroy();app.exit(0);
  }catch(error){console.error(error.stack);clearTimeout(timeout);win?.destroy();app.exit(1);}});

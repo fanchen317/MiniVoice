@@ -655,7 +655,8 @@ private final class SharedPlayerHost: NSObject, WKScriptMessageHandler, WKURLSch
               let source = try? String(contentsOf: sourceURL, encoding: .utf8) else { return }
         let output = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let testSource = (ProcessInfo.processInfo.arguments.contains("--mv-wall-only-smoke") ? "globalThis.MINIVOICE_WALL_ONLY=true;\n" : "") + source
-        webView.callAsyncJavaScript(testSource, arguments: [:], in: nil, in: .page) { result in
+        let arguments = ["sidebarAudit": ProcessInfo.processInfo.arguments.contains("--mv-duo-sidebar-smoke")]
+        webView.callAsyncJavaScript(testSource, arguments: arguments, in: nil, in: .page) { result in
             let report: [String: Any]
             switch result {
             case .success(let value): report = value as? [String: Any] ?? ["error": "测试无结果"]
