@@ -1,5 +1,5 @@
 const {app,BrowserWindow}=require('electron'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const pause=ms=>new Promise(r=>setTimeout(r,ms)),out=path.resolve('.build/reports/ui/duo-matrix');fs.mkdirSync(out,{recursive:true});
+const pause=ms=>new Promise(r=>setTimeout(r,ms)),refs={},out=path.resolve('.build/reports/ui/duo-matrix');fs.mkdirSync(out,{recursive:true});
 app.setPath('userData',fs.mkdtempSync(path.resolve('.build/work/duo-matrix-profile-')));
 const poses=[
  ['outer-portrait',466,678,{},{top:0,bottom:34,left:0,right:84},[{x:399.67,y:29.33,width:37,height:37},{x:382,y:0,width:84,height:174}],true],
@@ -43,6 +43,13 @@ app.whenReady().then(async()=>{let win;const rows=[];try{
      assert.ok(Math.abs(cols.dockBottom-cols.lyrBottom)<=2,`${pose} transport bottom must align flush with lyrics card bottom: ${cols.dockBottom} vs ${cols.lyrBottom}`);
     }
    }
+   if(duo){
+    const chromeBox=await js(`(()=>{const r=e=>{const b=e.getBoundingClientRect();return {left:b.left,top:b.top,right:b.right,bottom:b.bottom}};return {menu:r(document.querySelector('.mv-toolbar>[aria-label="打开侧边栏"]')),search:r(document.querySelector('.mv-toolbar .mv-search-control'))}})()`);
+    refs[pose]=refs[pose]||{};
+    if(style==='simple'&&theme==='light')refs[pose].chrome=chromeBox;
+    if(style==='wall'){const c=refs[pose].chrome,near=(a,b,m)=>Math.abs(a-b)<=2;
+     assert.ok(near(chromeBox.menu.left,c.menu.left)&&near(chromeBox.menu.top,c.menu.top)&&near(chromeBox.search.right,c.search.right)&&near(chromeBox.search.top,c.search.top),`${pose} wall menu/search must align with simple/library: ${JSON.stringify({wall:chromeBox,ref:c})}`);}
+   }
    if(theme==='dark'&&style==='simple'&&['open-landscape','table-portrait','book-landscape','outer-landscape'].includes(pose)){
     fs.writeFileSync(path.join(out,`${pose}-simple-dark-player.png`),(await win.webContents.capturePage()).toPNG());
    }
@@ -65,6 +72,7 @@ app.whenReady().then(async()=>{let win;const rows=[];try{
     const closedCenter=(bounds.left+bounds.right)/2,recessedCenter=(drawer.sceneLeft+drawer.sceneRight)/2;
     assert.ok(Math.abs(recessedCenter-closedCenter)<=2&&drawer.sceneRight<=w-8,`${pose} ${style} recessed scene must stay centered in place without sideways shift or right clipping: ${JSON.stringify({bounds,drawer})}`);
    }
+   if(duo){refs[pose]=refs[pose]||{};if(style==='simple'&&theme==='light')refs[pose].drawer=drawer;if(style==='wall'){const d=refs[pose].drawer;assert.ok(Math.abs(drawer.top-d.top)<=2&&Math.abs(drawer.bottom-d.bottom)<=2&&Math.abs(drawer.left-d.left)<=2,`${pose} wall sidebar height/position must match simple/library: ${JSON.stringify({wall:drawer,ref:d})}`);}}
    if (pose === 'table-portrait' && style !== 'wall' && theme === 'light') {
     await js("window.openCatalogDrawer = document.querySelector('.mv-drawer')");
     for (const [next,width,height,division,nextSafe,nextOcc] of [poses[3],poses[5],poses[2]]) {

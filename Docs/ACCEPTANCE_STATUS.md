@@ -2084,6 +2084,11 @@ iOS 的 Wall 现使用 nativeScrolling 配置：单个 WKWebView 内的 overflow
   - Electron 双端逐帧回归 `Scripts/tests/test-mobile-wall-chrome.cjs`（Android / iOS × 横竖屏 × 展开条/圆钮共 8 组 + iOS Duo 局部避让组全部通过，实测点击「收起播放器」后 `entering` 阶段四颗按钮同步具备边缘滑入中间帧且搜索与侧栏按钮位移/透明度误差 `<8px / <0.1`）及 `test-mobile-focus-surface.cjs`（搜索圆钮展开变形回归）通过；
   - `Shared/UI` 生产包（供 Android / iOS 共用）与 `Debug-iphonesimulator/MiniVoice.app` 重新构建通过；本机当前环境未安装 Java Runtime（`javac` 缺失），Android APK 打包与双端真机观感待在具备 JDK 环境/实机上回验。
 
+## 2026-11-30 iPhone Duo 音乐墙侧栏按钮、搜索按钮与侧栏高度和简易/音乐库统一
+
+- 音乐墙在 Duo 各姿态（闭合/半折/展开 × 竖/横）下，左上侧栏按钮与右上搜索按钮的位置、尺寸（竖屏 58px、横屏与半折 48px）改由 `duoCatalogLayout` 经 `--mv-chrome-btn / --mv-chrome-menu-* / --mv-chrome-search-*` 变量统一给出，与简易、音乐库完全一致；音乐墙侧栏遮罩上下留白、左右避让与半折右侧留白同样复用 `--mv-drawer-pad-y / --mv-drawer-safe-*`，侧栏高度与位置一致。底部播放条与设置按钮仍沿用 `duoChromeGeometry`。
+- 通过：组件门禁（153 源文件）、Shared UI 228/228、Electron 48 格矩阵（新增音乐墙与简易浅色基准对比：侧栏按钮、搜索按钮、侧栏顶底左边缘误差 ≤2px）与侧栏动画测试；Shared UI 与模拟器包已重构建。待实机/Device Hub 真实姿态复验。
+
 ## 2026-11-29 iOS / Android 侧边栏打开时后景错位与关闭未完整移出屏幕边缘修复
 
 - **根因与修复**（`Shared/UI/src/components/DrawerLayer.jsx`、`Shared/UI/src/mobilePlayer.css`、`Shared/UI/src/PortablePlayer.jsx`）：

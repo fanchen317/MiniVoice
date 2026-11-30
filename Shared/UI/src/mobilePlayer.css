@@ -622,3 +622,18 @@
    squeeze into the shrinking clipping window during flat/table transitions. */
 .mv-table-player>.mv-table-canvas{position:absolute;left:0;right:0;bottom:0;height:var(--mv-table-canvas-height);isolation:isolate}
 .mv-table-canvas>.mv-table-idle{height:100%}
+
+/* Music wall on iPhone Duo: menu, search and sidebar share the geometry of Simple/Library
+   in every posture (positions come from duoCatalogLayout via --mv-chrome-* variables). */
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-wall-localized=true].style-wall .mv-toolbar{height:var(--mv-chrome-btn,56px)}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-wall-localized=true].style-wall .mv-toolbar>.mv-button{width:var(--mv-chrome-btn,56px);height:var(--mv-chrome-btn,56px)}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-wall-localized=true].style-wall .mv-toolbar .mv-search-control{--search-side:var(--mv-chrome-btn,56px);top:calc(var(--mv-chrome-search-top) + var(--mv-chrome-btn,56px)/2)}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-wall-localized=true].style-wall>.mv-drawer-shade{
+ padding-top:var(--mv-drawer-pad-y,16px);
+ padding-bottom:var(--mv-drawer-pad-y,16px);
+ padding-left:calc(var(--mv-drawer-safe-left,0px) + 12px);
+ padding-right:calc(var(--mv-drawer-safe-right,0px) + 12px);
+}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-wall-localized=true][data-book-mode=true].style-wall>.mv-drawer-shade{
+ padding-right:max(calc(var(--mv-drawer-safe-right,0px) + 12px),calc(100% - var(--mv-book-end) + 12px));
+}
