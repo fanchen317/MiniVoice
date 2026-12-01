@@ -95,3 +95,46 @@ test('falls back to global safe insets when no localized occlusions are reported
  assert.equal(g.drawerSafeTop, 59);
  assert.equal(g.drawerPadY, 71);
 });
+
+import { duoChromeGeometry } from '../src/components/duoChromeGeometry.js';
+import { duoWallFocusRegion } from '../src/components/duoCatalogLayout.js';
+import { mobileWallViewport } from '../src/wallLayout.js';
+
+test('duoWallFocusRegion centers focused card cleanly without overlapping toolbar, expanded dock, or occlusions in all 6 Duo postures', () => {
+ const cases = [
+  ['outer-portrait', 466, 678, { top: 0, bottom: 34, left: 0, right: 84 }, [{ x: 382, y: 0, width: 84, height: 174 }], {}, 233],
+  ['outer-landscape', 678, 466, { top: 0, bottom: 34, left: 84, right: 0 }, [{ x: 0, y: 0, width: 84, height: 82 }], {}, 339],
+  ['table-portrait', 669, 951, { top: 82, bottom: 34, left: 0, right: 0 }, [{ x: 525, y: 0, width: 144, height: 82 }], { tableMode: true, foldMid: 475.5, foldGap: 20 }, 334.5],
+  ['book-landscape', 951, 669, { top: 0, bottom: 34, left: 0, right: 84 }, [{ x: 867, y: 0, width: 84, height: 124 }], { foldLeft: 455.5 }, 237.75],
+  ['open-portrait', 669, 951, { top: 82, bottom: 34, left: 0, right: 0 }, [{ x: 525, y: 0, width: 144, height: 82 }], {}, 334.5],
+  ['open-landscape', 951, 669, { top: 0, bottom: 34, left: 0, right: 84 }, [{ x: 867, y: 0, width: 84, height: 124 }], {}, 437.5],
+ ];
+ for (const [name, w, h, safe, occ, opts, expectedCenterX] of cases) {
+  const foldMid = opts.tableMode ? opts.foldMid : 0;
+  const paneH = h - foldMid;
+  const paneOcc = occ.map(o => ({ ...o, y: o.y - foldMid })).filter(o => o.y + o.height > 0);
+  const cat = duoCatalogLayout(w, h, safe, occ, opts);
+  const chr = duoChromeGeometry(w, paneH, paneOcc, opts.foldGap || 0);
+  const wf = duoWallFocusRegion(w, paneH, cat, chr, { tableMode: !!opts.tableMode, foldGap: opts.foldGap || 0, occlusions: paneOcc });
+  const maxSide = w < paneH ? Math.min(480, Math.round(w * 0.72)) : 0;
+  const vp = mobileWallViewport(w, paneH, {}, {
+   centered: true,
+   maxSide,
+   regionLeft: wf.contentLeft,
+   regionRight: opts.foldLeft ? Math.min(opts.foldLeft, wf.contentRight) : wf.contentRight,
+   regionTop: wf.contentTop,
+   regionBottom: wf.contentBottom,
+   minCardTop: wf.minCardTop,
+  });
+  const cardTop = vp.y - vp.side / 2, cardBottom = vp.y + vp.side / 2;
+  const cardLeft = vp.x - vp.side / 2, cardRight = vp.x + vp.side / 2;
+  const dockTop = paneH - (paneH - chr.dock.y - 56) - 84;
+  assert.ok(Math.abs(vp.x - expectedCenterX) <= 1, `${name} centerX=${vp.x} expected=${expectedCenterX}`);
+  assert.ok(cardTop >= wf.menuTop + wf.wallBtn + 10, `${name} cardTop=${cardTop} collides toolbar bottom=${wf.menuTop + wf.wallBtn}`);
+  assert.ok(cardBottom <= dockTop - 10, `${name} cardBottom=${cardBottom} collides expanded dockTop=${dockTop}`);
+  for (const o of paneOcc) {
+   const overlaps = cardLeft < o.x + o.width && cardRight > o.x && cardTop < o.y + o.height && cardBottom > o.y;
+   assert.equal(overlaps, false, `${name} focused card overlaps occlusion ${JSON.stringify(o)}`);
+  }
+ }
+});

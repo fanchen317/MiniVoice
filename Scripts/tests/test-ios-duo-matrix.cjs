@@ -50,6 +50,20 @@ app.whenReady().then(async()=>{let win;const rows=[];try{
     if(style==='wall'){const c=refs[pose].chrome,near=(a,b,m)=>Math.abs(a-b)<=2;
      assert.ok(near(chromeBox.menu.left,c.menu.left)&&near(chromeBox.menu.top,c.menu.top)&&near(chromeBox.search.right,c.search.right)&&near(chromeBox.search.top,c.search.top),`${pose} wall menu/search must align with simple/library: ${JSON.stringify({wall:chromeBox,ref:c})}`);}
    }
+   if(duo&&style==='wall'&&theme==='dark'){
+    await js("document.querySelector('.mv-wall-card[data-wall-id=\"0\"]')?.click()");await pause(650);
+    await js("if(document.querySelector('.mv-wall-dock')?.classList.contains('is-compact'))document.querySelector('.wp-dock-meter')?.click()");await pause(450);
+    const wf=await js(`(()=>{const r=s=>{const b=document.querySelector(s)?.getBoundingClientRect();return b?{left:b.left,top:b.top,right:b.right,bottom:b.bottom,width:b.width,height:b.height}:null;};const f=r('.mv-wall-focused'),m=r('.mv-toolbar>[aria-label="打开侧边栏"]'),s=r('.mv-toolbar .mv-search-control'),d=r('.mv-wall-dock'),occ=window.miniVoiceOcclusions||[];const hit=f?occ.some(o=>f.left<o.x+o.width&&f.right>o.x&&f.top<o.y+o.height&&f.bottom>o.y):true;return {f,m,s,d,hit};})()`);
+    assert.ok(wf.f&&!wf.hit,`${pose} wall focused card missing or hits occlusion: ${JSON.stringify(wf)}`);
+    assert.ok(wf.f.top>=Math.max(wf.m.bottom,wf.s.bottom)+6,`${pose} wall focused card overlaps toolbar: ${JSON.stringify(wf)}`);
+    assert.ok(wf.f.bottom<=wf.d.top-6,`${pose} wall focused card overlaps expanded dock: ${JSON.stringify(wf)}`);
+    const fCx=(wf.f.left+wf.f.right)/2,dCx=(wf.d.left+wf.d.right)/2;
+    const expectedCx=pose==='open-landscape'?(20+855)/2:pose==='book-landscape'?(20+455.5)/2:w/2;
+    assert.ok(Math.abs(fCx-expectedCx)<=2,`${pose} wall focused card horizontal center mismatch: got=${fCx} expected=${expectedCx}`);
+    assert.ok(Math.abs(dCx-fCx)<=2,`${pose} wall expanded dock center mismatch with focused card: dock=${dCx} card=${fCx}`);
+    if(pose==='book-landscape')assert.ok(wf.f.right<=455.5+1,`${pose} wall focused card crosses fold: right=${wf.f.right}`);
+    fs.writeFileSync(path.join(out,`wall-focus-${pose}.png`),(await win.webContents.capturePage()).toPNG());
+   }
    if(theme==='dark'&&style==='simple'&&['open-landscape','table-portrait','book-landscape','outer-landscape'].includes(pose)){
     fs.writeFileSync(path.join(out,`${pose}-simple-dark-player.png`),(await win.webContents.capturePage()).toPNG());
    }

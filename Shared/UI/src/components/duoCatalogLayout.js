@@ -257,3 +257,51 @@ export function duoCatalogLayout(
   lpGap: 22,
  };
 }
+
+// Compute Music Wall focused-card & expanded-dock bounds on iPhone Duo from the
+// aligned toolbar buttons (duoCatalogLayout) and bottom dock (duoChromeGeometry).
+export function duoWallFocusRegion(
+ chromeWidth,
+ chromeHeight,
+ catalogLayout,
+ chrome,
+ { tableMode = false, foldGap = 0, occlusions = [] } = {},
+) {
+ const wallLandscape = chromeWidth > chromeHeight;
+ const wallBtn = tableMode || wallLandscape ? 48 : 58;
+ const menuLeft = catalogLayout.paddingLeft + catalogLayout.toolbarLeft;
+ const menuTop = tableMode ? foldGap + 6 : catalogLayout.paddingTop + ((wallLandscape ? 48 : 64) - wallBtn) / 2;
+ const searchRight = catalogLayout.paddingRight + catalogLayout.toolbarRight;
+ const contentLeft = catalogLayout.paddingLeft;
+ const contentRight = Math.max(contentLeft + 120, chromeWidth - catalogLayout.paddingRight);
+ const contentTop = Math.round(menuTop + wallBtn + 12);
+ const dockBottomGap = Math.max(0, chromeHeight - chrome.dock.y - 56);
+ const dockTop = chromeHeight - dockBottomGap - 84;
+ const contentBottom = Math.max(contentTop + 120, Math.round(dockTop - 12));
+ const centerX = (contentLeft + contentRight) / 2;
+ const maxSide = !wallLandscape ? Math.min(480, Math.round(chromeWidth * 0.72)) : 0;
+ const side = Math.min(contentRight - contentLeft, contentBottom - contentTop, maxSide > 0 ? maxSide : Infinity);
+ const cardLeft = centerX - side / 2;
+ const cardRight = centerX + side / 2;
+ let minCardTop = 0;
+ for (const o of occlusions || []) {
+  if (o.width <= 0 || o.height <= 0 || o.y >= 16) continue;
+  const oBottom = o.y + o.height;
+  if (oBottom > contentTop && cardRight > o.x && cardLeft < o.x + o.width) {
+   minCardTop = Math.max(minCardTop, Math.ceil(oBottom + 6));
+  }
+ }
+ return {
+  wallBtn,
+  menuLeft,
+  menuTop,
+  searchRight,
+  contentLeft,
+  contentRight,
+  contentTop,
+  contentBottom,
+  minCardTop,
+  dockCenter: centerX,
+  dockWidth: Math.max(1, contentRight - contentLeft),
+ };
+}

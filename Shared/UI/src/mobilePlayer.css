@@ -177,7 +177,7 @@
 [data-presentation=mobile][data-host=iOS].style-wall .mv-toolbar>.mv-button{width:56px;height:56px}
 [data-presentation=mobile][data-host=iOS].style-wall .mv-wall-dock.mv-dock{left:calc(var(--mv-safe-left,0px) + 14px)}
 [data-presentation=mobile][data-host=iOS].style-wall .mv-wall-dock.mv-dock:not(.is-compact){left:calc((100% + var(--mv-safe-left,0px) - var(--mv-safe-right,0px))/2);transform:translateX(-50%);width:min(440px,calc(100% - var(--mv-safe-left,0px) - var(--mv-safe-right,0px) - 28px))}
-[data-presentation=mobile][data-host=iOS][data-book-mode=true].style-wall .mv-wall-dock.mv-dock:not(.is-compact){left:calc((var(--mv-book-end) + var(--mv-safe-left,0px))/2);width:min(440px,calc(var(--mv-book-end) - var(--mv-safe-left,0px) - 28px))}
+[data-presentation=mobile][data-host=iOS][data-book-mode=true].style-wall .mv-wall-dock.mv-dock:not(.is-compact){left:calc((var(--mv-book-end) + var(--mv-content-left,var(--mv-safe-left,0px)))/2);width:min(440px,calc(var(--mv-book-end) - var(--mv-content-left,var(--mv-safe-left,0px)) - 16px))}
 [data-presentation=mobile][data-host=iOS].style-wall .mv-drawer-shade{padding-top:calc(var(--mv-safe-top,0px) + 14px);padding-bottom:calc(var(--mv-wall-control-bottom) + 14px)}
 [data-presentation=mobile][data-host=iOS].style-wall .mv-drawer{height:100%}
 [data-presentation=mobile][data-host=iOS][data-table-mode=true]>.mv-drawer-shade{top:var(--mv-fold-mid);--mv-safe-top:var(--mv-fold-gap)}

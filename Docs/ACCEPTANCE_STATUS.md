@@ -2098,3 +2098,15 @@ iOS 的 Wall 现使用 nativeScrolling 配置：单个 WKWebView 内的 overflow
   - `node Scripts/checks/check-ui-standards.mjs`（153 个源文件）与 `Shared/UI` 228/228 单元测试通过；
   - `Scripts/tests/test-drawer-layer-motion.cjs`（新增 `96px` 左侧安全留白下进入起点与关闭完整越过 `x <= 0` 断言、中途反向与减弱动态检查）与 `Scripts/tests/test-ios-duo-matrix.cjs`（48 格全姿态校验后景水平中心零偏移、右侧零裁切且关闭后 `drawer.right <= 0`）全部通过，并核验 `outer-landscape-library-dark-drawer.png` 截图；
   - `Shared/UI` 生产包与 `Debug-iphonesimulator/MiniVoice.app` 已重新构建通过；真机/专用模拟器实机观感待复核。
+
+## 2026-12-01 iPhone Duo 六种形态音乐墙聚焦卡片与展开播放条居中修复
+
+- **根因与修复**（`Shared/UI/src/components/duoCatalogLayout.js`、`Shared/UI/src/wallLayout.js`、`Shared/UI/src/Wall.jsx`、`Shared/UI/src/PortablePlayer.jsx`、`Shared/UI/src/mobilePlayer.css`）：
+  - 上一轮统一音乐墙顶部侧栏/搜索按钮与侧栏高度后，音乐墙聚焦卡片区域仍沿用旧 `duoChromeGeometry` 左右边界与过时 `--mv-chrome-safe-top`，导致闭合横屏（`678×466`）聚焦卡偏右 `42px` 且上下分别与顶部按钮/展开播放条重叠、闭合竖屏（`466×678`）偏左 `42px` 且触碰顶部状态条/工具按钮、半折竖屏下半区（`669×475.5`）底部与展开播放条重叠 `26px`、展开竖屏（`669×951`）垂直偏移偏低、以及半折横屏（`951×669`）展开播放条中心与左半屏聚焦卡中心不一致。
+  - 新增纯模型 `duoWallFocusRegion`，在 `duoCatalogLayout` 与 `duoChromeGeometry` 基础上联合求解六种 Duo 形态下音乐墙聚焦卡片的精确可用矩形（`contentLeft / contentRight / contentTop / contentBottom / minCardTop`）及对齐的展开播放条水平中心（`dockCenter / dockWidth`）；`mobileWallViewport` 扩展可选 `regionTop / regionBottom / minCardTop`（默认 0，不影响非 Duo 设备与现有调用），`mobilePlayer.css` 修正 `book-mode` 展开播放条水平中心为 `calc((var(--mv-book-end) + var(--mv-content-left, var(--mv-safe-left, 0px))) / 2)`，使六种形态下聚焦卡片与展开播放条均严格居中且与顶部按钮、展开播放条、折痕及系统遮挡保持清晰间距。
+- **验证通过**：
+  - `node Scripts/checks/check-ui-standards.mjs`（153 个源文件）；
+  - `node --test Shared/UI/test/*.test.mjs` **229/229 通过**（含 `duoCatalogLayout.test.mjs` 新增六种 Duo 形态 `duoWallFocusRegion` + `mobileWallViewport` 居中、无遮挡与上下净空单测）；
+  - `Scripts/tests/test-ios-duo-focus.cjs`（局部竖屏聚焦中心与双向半折横屏聚焦中间帧）与 `Scripts/tests/test-ios-duo-matrix.cjs`（48 格全量矩阵 + 新增六种 Duo 形态音乐墙聚焦卡片水平中心、展开播放条对齐、顶底净空、系统遮挡与不跨折痕断言）全部通过，并逐张人工核查 6 张 `wall-focus-{outer,table,book,open}-{portrait,landscape}.png` 截图；
+  - `Shared/UI` 生产包与 `Debug-iphonesimulator/MiniVoice.app` 重新构建通过。
+- **待验收**：真实 iOS 27.1 Duo 模拟器（Device Hub 真实铰链姿态切换）及实体设备折叠过渡与触控手感。

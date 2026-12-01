@@ -11,12 +11,14 @@ export function mobileWallViewport(width,height,insets={},layout={}){
  const right=layout.centered?Math.min(width-safe.right,layout.regionRight||width):landscape?width-safe.right-14-56-16:width-safe.right;
  const available=Math.max(120,right-left);
  const compactCenteredLandscape=layout.centered&&landscape&&h<460;
- const top=safe.top+(compactCenteredLandscape?58:layout.centered?80:landscape?12:80),bottom=height-safe.bottom-(compactCenteredLandscape?72:layout.centered?114:landscape?12:114);
+ const top=layout.regionTop>0?layout.regionTop:safe.top+(compactCenteredLandscape?58:layout.centered?80:landscape?12:80),bottom=layout.regionBottom>0?layout.regionBottom:height-safe.bottom-(compactCenteredLandscape?72:layout.centered?114:landscape?12:114);
  // 120% is the largest square in the usable region; grid gaps belong
  // between posters, not between the focused square and the viewport edges.
- const rawSide=Math.max(120,Math.min(available,bottom-top));
+ const rawSide=Math.max(120,Math.min(available,Math.max(120,bottom-top)));
  const side=layout.maxSide>0?Math.min(rawSide,layout.maxSide):rawSide;
- return {width,height,safe,landscape,dockWidth,side,x:(left+right)/2,y:(top+bottom)/2};
+ let y=(top+bottom)/2;
+ if(layout.minCardTop>0&&y-side/2<layout.minCardTop)y=Math.min(bottom-side/2,layout.minCardTop+side/2);
+ return {width,height,safe,landscape,dockWidth,side,x:(left+right)/2,y};
 }
 export function wallCardMetrics(width,height,expanded=false,compact=false){
  const padding=expanded?22:Math.max(10,Math.min(18,width*.045)),header=compact?50:82,footer=compact?44:84;
