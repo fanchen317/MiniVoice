@@ -12,6 +12,12 @@ test('ordinary late samples never rewind the lyric sweep; explicit seeks reset',
 test('crossing the small wall lyric threshold does not enlarge the font',()=>{
  let previous=wallLyricsMetrics(180,39).fontSize;for(let height=40;height<=90;height++){const value=wallLyricsMetrics(180,height).fontSize;assert.ok(value>=previous);assert.ok(value-previous<1);previous=value;}
  assert.equal(regularLyricMetrics(390,220,false).font,regularLyricMetrics(390,650,true).font);
+ const compact=regularLyricMetrics(434,136,false,false);
+ assert.equal(compact.compact,true);
+ assert.ok(compact.row*3<=136&&compact.row>=36&&compact.font>=15,'compact lyric box sizes cleanly for 3 visible rows');
+ const compactBilingual=regularLyricMetrics(434,136,false,true);
+ assert.equal(compactBilingual.compact,true);
+ assert.ok(compactBilingual.row<=46&&compactBilingual.font>=15);
 });
 test('artwork focal analysis is bounded, biased toward detail and safe for uniform covers',()=>{
  const data=new Uint8ClampedArray(32*32*4);for(let y=5;y<20;y++)for(let x=18;x<29;x++){const i=(y*32+x)*4;data[i]=(x+y)%2?255:0;}

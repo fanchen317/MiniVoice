@@ -61,23 +61,26 @@ test('open portrait (669x951) removes 82px full-width top void and centers drawe
  assert.equal(g.drawerPadY, 34);
 });
 
-test('open and book landscape (951x669) align left at 20px, clear 84px right status strip at 96px, and size large square cover', () => {
+test('open and book landscape (951x669) utilize full 20px-inset width and locally shift only top-right controls past the 84px status cluster', () => {
  const open = duoCatalogLayout(951, 669, { top: 0, bottom: 34, left: 0, right: 84 }, [
   { x: 867, y: 0, width: 84, height: 124 },
  ]);
  assert.equal(open.paddingLeft, 20);
- assert.equal(open.paddingRight, 96);
+ assert.equal(open.paddingRight, 20);
  assert.equal(open.paddingBottom, 16);
  assert.equal(open.toolbarLeft, 0);
- assert.equal(open.toolbarRight, 0);
- assert.equal(open.bodyTopRight, 0);
+ assert.equal(open.toolbarRight, 76);
+ assert.equal(open.bodyTopRight, 76);
+ assert.ok(open.lyricRailTop >= 56);
  assert.ok(open.lpCover >= 390 && open.lpLeft >= 390);
 
  const book = duoCatalogLayout(951, 669, { top: 0, bottom: 34, left: 0, right: 84 }, [
   { x: 867, y: 0, width: 84, height: 124 },
  ], { foldLeft: 455.5 });
  assert.equal(book.paddingLeft, 20);
- assert.equal(book.paddingRight, 96);
+ assert.equal(book.paddingRight, 20);
+ assert.equal(book.toolbarRight, 76);
+ assert.equal(book.bodyTopRight, 76);
  assert.ok(book.lpCover >= 415 && book.lpLeft <= 435.5);
 });
 
@@ -107,7 +110,7 @@ test('duoWallFocusRegion centers focused card cleanly without overlapping toolba
   ['table-portrait', 669, 951, { top: 82, bottom: 34, left: 0, right: 0 }, [{ x: 525, y: 0, width: 144, height: 82 }], { tableMode: true, foldMid: 475.5, foldGap: 20 }, 334.5],
   ['book-landscape', 951, 669, { top: 0, bottom: 34, left: 0, right: 84 }, [{ x: 867, y: 0, width: 84, height: 124 }], { foldLeft: 455.5 }, 237.75],
   ['open-portrait', 669, 951, { top: 82, bottom: 34, left: 0, right: 0 }, [{ x: 525, y: 0, width: 144, height: 82 }], {}, 334.5],
-  ['open-landscape', 951, 669, { top: 0, bottom: 34, left: 0, right: 84 }, [{ x: 867, y: 0, width: 84, height: 124 }], {}, 437.5],
+  ['open-landscape', 951, 669, { top: 0, bottom: 34, left: 0, right: 84 }, [{ x: 867, y: 0, width: 84, height: 124 }], {}, 475.5],
  ];
  for (const [name, w, h, safe, occ, opts, expectedCenterX] of cases) {
   const foldMid = opts.tableMode ? opts.foldMid : 0;
@@ -132,6 +135,12 @@ test('duoWallFocusRegion centers focused card cleanly without overlapping toolba
   assert.ok(Math.abs(vp.x - expectedCenterX) <= 1, `${name} centerX=${vp.x} expected=${expectedCenterX}`);
   assert.ok(cardTop >= wf.menuTop + wf.wallBtn + 10, `${name} cardTop=${cardTop} collides toolbar bottom=${wf.menuTop + wf.wallBtn}`);
   assert.ok(cardBottom <= dockTop - 10, `${name} cardBottom=${cardBottom} collides expanded dockTop=${dockTop}`);
+  if (name === 'outer-portrait') {
+   assert.equal(wf.settingsRight, 16, 'outer-portrait settings button sinks to bottom-right corner');
+   const settingsLeft = w - wf.settingsRight - 56;
+   const settingsLiftedTop = paneH - ((paneH - chr.settings.y - 56) + 98) - 56;
+   assert.ok(cardBottom <= settingsLiftedTop - 6 || cardRight <= settingsLeft, `outer-portrait focused card overlaps lifted settings button: card=(${cardRight},${cardBottom}) settings=(${settingsLeft},${settingsLiftedTop})`);
+  }
   for (const o of paneOcc) {
    const overlaps = cardLeft < o.x + o.width && cardRight > o.x && cardTop < o.y + o.height && cardBottom > o.y;
    assert.equal(overlaps, false, `${name} focused card overlaps occlusion ${JSON.stringify(o)}`);

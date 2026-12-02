@@ -31,7 +31,11 @@ app.whenReady().then(async()=>{let win;const rows=[];try{
      assert.ok(h-bounds.bottom<=18,`${pose} ${style} must not leave wide blank bottom strip: bottomGap=${h-bounds.bottom}`);
     }
     if(pose==='open-landscape'||pose==='book-landscape'){
-     assert.ok(bounds.right<=867,`${pose} ${style} right edge must clear 84px status strip: right=${bounds.right}`);
+     assert.ok(w-bounds.right<=22,`${pose} ${style} must utilize full right width below top-right status cluster: rightGap=${w-bounds.right}`);
+     if(style==='library'&&pose==='open-landscape'){
+      const toolsRight=await js(`(()=>{const b=[...document.querySelectorAll('.mv-section-title button')].filter(e=>e.getClientRects().length).map(e=>e.getBoundingClientRect().right);return b.length?Math.max(...b):0;})()`);
+      assert.ok(toolsRight<=867,`${pose} library section tools must stay clear of top-right status cluster: toolsRight=${toolsRight}`);
+     }
     }
     if(pose==='outer-landscape'){
      assert.ok(w-bounds.right<=22,`${pose} ${style} outer-landscape right edge utilizes screen: rightGap=${w-bounds.right}`);
@@ -53,12 +57,18 @@ app.whenReady().then(async()=>{let win;const rows=[];try{
    if(duo&&style==='wall'&&theme==='dark'){
     await js("document.querySelector('.mv-wall-card[data-wall-id=\"0\"]')?.click()");await pause(650);
     await js("if(document.querySelector('.mv-wall-dock')?.classList.contains('is-compact'))document.querySelector('.wp-dock-meter')?.click()");await pause(450);
-    const wf=await js(`(()=>{const r=s=>{const b=document.querySelector(s)?.getBoundingClientRect();return b?{left:b.left,top:b.top,right:b.right,bottom:b.bottom,width:b.width,height:b.height}:null;};const f=r('.mv-wall-focused'),m=r('.mv-toolbar>[aria-label="打开侧边栏"]'),s=r('.mv-toolbar .mv-search-control'),d=r('.mv-wall-dock'),occ=window.miniVoiceOcclusions||[];const hit=f?occ.some(o=>f.left<o.x+o.width&&f.right>o.x&&f.top<o.y+o.height&&f.bottom>o.y):true;return {f,m,s,d,hit};})()`);
+    const wf=await js(`(()=>{const r=s=>{const b=document.querySelector(s)?.getBoundingClientRect();return b?{left:b.left,top:b.top,right:b.right,bottom:b.bottom,width:b.width,height:b.height}:null;};const f=r('.mv-wall-focused'),m=r('.mv-toolbar>[aria-label="打开侧边栏"]'),s=r('.mv-toolbar .mv-search-control'),d=r('.mv-wall-dock'),st=r('[data-wall-control=settings]'),occ=window.miniVoiceOcclusions||[];const hit=f?occ.some(o=>f.left<o.x+o.width&&f.right>o.x&&f.top<o.y+o.height&&f.bottom>o.y):true;return {f,m,s,d,st,hit};})()`);
     assert.ok(wf.f&&!wf.hit,`${pose} wall focused card missing or hits occlusion: ${JSON.stringify(wf)}`);
     assert.ok(wf.f.top>=Math.max(wf.m.bottom,wf.s.bottom)+6,`${pose} wall focused card overlaps toolbar: ${JSON.stringify(wf)}`);
     assert.ok(wf.f.bottom<=wf.d.top-6,`${pose} wall focused card overlaps expanded dock: ${JSON.stringify(wf)}`);
+    if(wf.st){
+     const hitSt=wf.f.left<wf.st.right&&wf.f.right>wf.st.left&&wf.f.top<wf.st.bottom&&wf.f.bottom>wf.st.top;
+     assert.equal(hitSt,false,`${pose} wall focused card overlaps settings button: ${JSON.stringify({f:wf.f,st:wf.st})}`);
+     if(pose==='outer-portrait')assert.ok(Math.abs((w-wf.st.right)-16)<=2,`outer-portrait wall settings button must sink to bottom-right corner: rightGap=${w-wf.st.right}`);
+     if(pose==='open-landscape'||pose==='book-landscape')assert.ok(Math.abs((w-wf.st.right)-20)<=2,`${pose} wall settings button must sink to bottom-right corner: rightGap=${w-wf.st.right}`);
+    }
     const fCx=(wf.f.left+wf.f.right)/2,dCx=(wf.d.left+wf.d.right)/2;
-    const expectedCx=pose==='open-landscape'?(20+855)/2:pose==='book-landscape'?(20+455.5)/2:w/2;
+    const expectedCx=pose==='book-landscape'?(20+455.5)/2:w/2;
     assert.ok(Math.abs(fCx-expectedCx)<=2,`${pose} wall focused card horizontal center mismatch: got=${fCx} expected=${expectedCx}`);
     assert.ok(Math.abs(dCx-fCx)<=2,`${pose} wall expanded dock center mismatch with focused card: dock=${dCx} card=${fCx}`);
     if(pose==='book-landscape')assert.ok(wf.f.right<=455.5+1,`${pose} wall focused card crosses fold: right=${wf.f.right}`);
@@ -75,6 +85,13 @@ app.whenReady().then(async()=>{let win;const rows=[];try{
     assert.ok(Math.abs(cols.coverTop-cols.lyrTop)<=2,`${pose} library cover top flush: ${JSON.stringify(cols)}`);
     assert.ok(Math.abs(cols.dockBottom-cols.lyrBottom)<=2,`${pose} library dock bottom flush: ${JSON.stringify(cols)}`);
     fs.writeFileSync(path.join(out,`${pose}-library-player.png`),(await win.webContents.capturePage()).toPNG());
+    await js("document.querySelector('.mv-toolbar .mv-back')?.click()");await pause(250);
+   }
+   if(theme==='dark'&&style==='library'&&pose==='outer-portrait'){
+    await click('展开正在播放');await pause(450);
+    const lyr=await js(`(()=>{const box=document.querySelector('.mv-lyric-lines'),act=box?.querySelector('[data-active=true]');if(!box||!act)return null;const b=box.getBoundingClientRect(),a=act.getBoundingClientRect();return {boxH:b.height,boxCy:(b.top+b.bottom)/2,actCy:(a.top+a.bottom)/2,compact:box.dataset.compactLyrics,scrollTop:box.scrollTop};})()`);
+    assert.ok(lyr&&Math.abs(lyr.actCy-lyr.boxCy)<=6,`outer-portrait library player must center active lyric line on entry: ${JSON.stringify(lyr)}`);
+    fs.writeFileSync(path.join(out,'outer-portrait-library-dark-player.png'),(await win.webContents.capturePage()).toPNG());
     await js("document.querySelector('.mv-toolbar .mv-back')?.click()");await pause(250);
    }
    await click('打开侧边栏');await pause(400);const drawer=await js(`(()=>{const d=document.querySelector('.mv-drawer'),r=d.getBoundingClientRect(),s=d.parentElement.getBoundingClientRect(),cs=getComputedStyle(d.parentElement),sc=document.querySelector('.mv-scene').getBoundingClientRect();const availH=s.height-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);const subtitle=d.querySelector('header small')?.textContent?.trim();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,width:r.width,height:r.height,availH,shadeTop:s.top,shadeBottom:s.bottom,sceneLeft:sc.left,sceneRight:sc.right,subtitle}})()`);assert.ok(drawer.top>=(fold.top?(fold.top+fold.bottom)/2:0)&&drawer.bottom<=h,'drawer physical region');
@@ -151,7 +168,7 @@ app.whenReady().then(async()=>{let win;const rows=[];try{
     })()`);
     assert.ok(tapUpper.count>0&&tapUpper.pressed&&tapUpper.scaleWhilePressed<.995&&tapUpper.bg!=='rgba(0, 0, 0, 0)'&&tapUpper.activeNow,`upper table-player lyric tap feedback failed: ${JSON.stringify(tapUpper)}`);
    }
-   if(pose==='book-landscape'&&style==='library'){const panes=await js("(()=>{const l=document.querySelector('.mv-library').getBoundingClientRect(),p=document.querySelector('.mv-player-page').getBoundingClientRect();return {leftEnd:l.right,rightStart:p.left,rightEnd:p.right}})()");assert.ok(panes.leftEnd<=455.5&&panes.rightStart>=495.5&&panes.rightEnd<=867,'book catalog and player avoid fold and right status strip');}
+   if(pose==='book-landscape'&&style==='library'){const panes=await js("(()=>{const l=document.querySelector('.mv-library').getBoundingClientRect(),p=document.querySelector('.mv-player-page').getBoundingClientRect();return {leftEnd:l.right,rightStart:p.left,rightEnd:p.right}})()");assert.ok(panes.leftEnd<=455.5&&panes.rightStart>=495.5&&w-panes.rightEnd<=22,'book catalog and player avoid fold and utilize full right width');}
    fs.writeFileSync(path.join(out,`${pose}-${style}-${theme}.png`),(await win.webContents.capturePage()).toPNG());rows.push({pose,style,theme,bounds,drawer,modal});
   }
  }

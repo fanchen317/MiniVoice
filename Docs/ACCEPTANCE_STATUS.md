@@ -2103,10 +2103,20 @@ iOS 的 Wall 现使用 nativeScrolling 配置：单个 WKWebView 内的 overflow
 
 - **根因与修复**（`Shared/UI/src/components/duoCatalogLayout.js`、`Shared/UI/src/wallLayout.js`、`Shared/UI/src/Wall.jsx`、`Shared/UI/src/PortablePlayer.jsx`、`Shared/UI/src/mobilePlayer.css`）：
   - 上一轮统一音乐墙顶部侧栏/搜索按钮与侧栏高度后，音乐墙聚焦卡片区域仍沿用旧 `duoChromeGeometry` 左右边界与过时 `--mv-chrome-safe-top`，导致闭合横屏（`678×466`）聚焦卡偏右 `42px` 且上下分别与顶部按钮/展开播放条重叠、闭合竖屏（`466×678`）偏左 `42px` 且触碰顶部状态条/工具按钮、半折竖屏下半区（`669×475.5`）底部与展开播放条重叠 `26px`、展开竖屏（`669×951`）垂直偏移偏低、以及半折横屏（`951×669`）展开播放条中心与左半屏聚焦卡中心不一致。
-  - 新增纯模型 `duoWallFocusRegion`，在 `duoCatalogLayout` 与 `duoChromeGeometry` 基础上联合求解六种 Duo 形态下音乐墙聚焦卡片的精确可用矩形（`contentLeft / contentRight / contentTop / contentBottom / minCardTop`）及对齐的展开播放条水平中心（`dockCenter / dockWidth`）；`mobileWallViewport` 扩展可选 `regionTop / regionBottom / minCardTop`（默认 0，不影响非 Duo 设备与现有调用），`mobilePlayer.css` 修正 `book-mode` 展开播放条水平中心为 `calc((var(--mv-book-end) + var(--mv-content-left, var(--mv-safe-left, 0px))) / 2)`，使六种形态下聚焦卡片与展开播放条均严格居中且与顶部按钮、展开播放条、折痕及系统遮挡保持清晰间距。
+  - 新增纯模型 `duoWallFocusRegion`，在 `duoCatalogLayout` 与 `duoChromeGeometry` 基础上联合求解六种 Duo 形态下音乐墙聚焦卡片的精确可用矩形（`contentLeft / contentRight / contentTop / contentBottom / minCardTop`）、音乐墙设置按钮右缘（`settingsRight`）及对齐的展开播放条水平中心（`dockCenter / dockWidth`）：闭合外屏竖屏（`466×678`）音乐墙设置按钮不再沿用顶部搜索按钮的局部避让列，改为随全宽内容区沉入真实右下角（`right: 16px`），展开播放条抬升该按钮时聚焦卡片自动避让避免底角相交；`mobileWallViewport` 扩展可选 `regionTop / regionBottom / minCardTop`（默认 0，不影响非 Duo 设备与现有调用），`mobilePlayer.css` 修正 `book-mode` 展开播放条水平中心为 `calc((var(--mv-book-end) + var(--mv-content-left, var(--mv-safe-left, 0px))) / 2)`，使六种形态下聚焦卡片与展开播放条均严格居中且与顶部按钮、设置按钮、展开播放条、折痕及系统遮挡保持清晰间距。
 - **验证通过**：
   - `node Scripts/checks/check-ui-standards.mjs`（153 个源文件）；
   - `node --test Shared/UI/test/*.test.mjs` **229/229 通过**（含 `duoCatalogLayout.test.mjs` 新增六种 Duo 形态 `duoWallFocusRegion` + `mobileWallViewport` 居中、无遮挡与上下净空单测）；
   - `Scripts/tests/test-ios-duo-focus.cjs`（局部竖屏聚焦中心与双向半折横屏聚焦中间帧）与 `Scripts/tests/test-ios-duo-matrix.cjs`（48 格全量矩阵 + 新增六种 Duo 形态音乐墙聚焦卡片水平中心、展开播放条对齐、顶底净空、系统遮挡与不跨折痕断言）全部通过，并逐张人工核查 6 张 `wall-focus-{outer,table,book,open}-{portrait,landscape}.png` 截图；
   - `Shared/UI` 生产包与 `Debug-iphonesimulator/MiniVoice.app` 重新构建通过。
 - **待验收**：真实 iOS 27.1 Duo 模拟器（Device Hub 真实铰链姿态切换）及实体设备折叠过渡与触控手感。
+
+## 2026-12-02 iPhone Duo 横屏展开利用右侧区域与短歌词盒三行居中优化
+
+- **修复内容**（`Shared/UI/src/components/duoCatalogLayout.js`、`Shared/UI/src/components/lyricPresentation.js`、`Shared/UI/src/PortablePlayer.jsx`、`Shared/UI/src/mobilePlayer.css`）：
+  1. **展开横屏 / 半折横屏（`951×669`）利用右侧状态条下方全宽**：沿用闭合外屏竖屏的局部避让策略，`paddingRight` 从 `96px` 恢复为与左侧对称的 `20px`，音乐库列表卡片、底部播放条、简易/音乐库双栏播放页右侧歌词卡片及音乐墙画布均铺满右侧全宽；仅右上角真正处于状态条（`x: 867..951, y: 0..124`）内的搜索按钮、音乐库标题右侧工具栏（定位/多选/排序）、横屏播放页 `译文 · 开` 按钮与 `ScrollRail` 顶部起点局部左移或下移避让。音乐墙在展开横屏下聚焦卡片与展开播放条按整屏水平居中（`x = 475.5`），右下音乐墙设置按钮沉至真实右下角（`right: 20px`）。
+  2. **播放器歌词精确居中与紧凑三行展示**：`Lyrics` 改为基于无缩放布局坐标（`offsetTop / offsetHeight / clientHeight`）计算居中滚动位置，新增 `visible` 与 `layoutKey` 监听确保从音乐库进入播放器或切换样式时首帧即精准居中当前播放行；当非展开歌词盒高度 `< 200px`（如闭合外屏竖屏约 `131px`）时，`regularLyricMetrics` 自动进入紧凑三行模式（`data-compact-lyrics="true"`），配对称 `18px` 上下渐隐与右侧避让，稳定呈现「上一行 / 居中高亮当前行 / 下一行」三行歌词。
+- **验证通过**：
+  - `node Scripts/checks/check-ui-standards.mjs`（153 源文件）、`node --test Shared/UI/test/*.test.mjs`（**229/229 通过**，含紧凑三行歌词与展开/半折横屏全宽局部避让单测）；
+  - `Scripts/tests/test-ios-duo-focus.cjs` 与 `Scripts/tests/test-ios-duo-matrix.cjs`（48 格全量矩阵 + 展开横屏全宽/工具避让/音乐墙整屏居中与右下角设置按钮 + 闭合竖屏音乐库进入播放器歌词居中断言）全部通过，并核查 `open-landscape-library-main.png`、`open-landscape-simple-main.png`、`wall-focus-open-landscape.png`、`wall-focus-book-landscape.png` 与 `probe-outer-portrait-library.png`；
+  - `Shared/UI` 生产包与 `Debug-iphonesimulator/MiniVoice.app` 已重新构建通过；真实 Device Hub 姿态与实机体验继续标记为待验收。

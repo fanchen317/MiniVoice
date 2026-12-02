@@ -157,31 +157,32 @@ export function duoCatalogLayout(
  }
 
  // 3. Wide inner display in landscape (open-landscape & book-landscape, e.g. 951x669):
- // align left column flush with leading menu button (20px) and right column flush with
- // trailing search button clear of the 84px right status strip.
+ // utilize the full display width below the local top-right/top-left status cluster
+ // (same local avoidance pattern as outer-portrait), shifting only the top-corner
+ // toolbar button and top-row trailing controls clear of the status cluster.
  if (isLandscape) {
   const paddingTop = 16;
   const paddingBottom = 16;
-  const leftClear = otherLeft ? safeLeft : (topLeftBottom > 96 ? topLeftWidth : 0);
-  const rightClear = Math.max(safeRight, topRightWidth);
-  const paddingLeft = leftClear > 0 ? leftClear + 12 : 20;
-  const paddingRight = rightClear > 0 ? rightClear + 12 : 20;
+  const paddingLeft = localizeLeft ? 20 : (safeLeft > 0 ? safeLeft + 12 : 20);
+  const paddingRight = localizeRight ? 20 : (safeRight > 0 ? safeRight + 12 : 20);
   const toolbarHeight = 48;
   const toolbarBottom = paddingTop + toolbarHeight;
-  const toolbarLeft = localizeLeft && leftClear === 0 ? Math.max(0, topLeftWidth - paddingLeft + 12) : 0;
-  const toolbarRight = localizeRight && rightClear === 0 ? Math.max(0, topRightWidth - paddingRight + 12) : 0;
+  const toolbarLeft = localizeLeft ? Math.max(0, topLeftWidth - paddingLeft + 12) : 0;
+  const toolbarRight = localizeRight ? Math.max(0, topRightWidth - paddingRight + 12) : 0;
   const toolbarGap = 12;
+  const bodyTop = toolbarBottom + toolbarGap;
+  const bodyTopLeft = localizeLeft && topLeftBottom > bodyTop ? Math.max(0, topLeftWidth - paddingLeft + 12) : 0;
+  const bodyTopRight = localizeRight && topRightBottom > bodyTop ? Math.max(0, topRightWidth - paddingRight + 12) : 0;
+  const lyricRailTop = Math.max(48, localizeRight && topRightBottom > bodyTop ? Math.ceil(topRightBottom - bodyTop + 8) : 0);
   const usableWidth = Math.max(1, paneWidth - paddingLeft - paddingRight);
-  const bodyHeight = Math.max(1, paneHeight - (toolbarBottom + toolbarGap) - paddingBottom);
+  const bodyHeight = Math.max(1, paneHeight - bodyTop - paddingBottom);
   const bookLeftWidth = foldLeft > 0 ? Math.max(1, foldLeft - paddingLeft) : 0;
   const lp = landscapePlayerMetrics(usableWidth, bodyHeight, { bookLeftWidth });
-  const drawerSafeLeft = leftClear > 0 ? leftClear : safeLeft;
-  const drawerSafeRight = rightClear;
+  const drawerSafeLeft = localizeLeft ? topLeftWidth : safeLeft;
+  const drawerSafeRight = localizeRight ? 0 : safeRight;
   const drawerPadY = Math.max(16, safeBottom);
   const drawerRecessX = Math.max(10, Math.ceil(drawerSafeLeft + 12 - paddingLeft));
-  const modalSafeTop = rightClear >= topRightWidth && leftClear >= topLeftWidth
-   ? (localizeTop ? 0 : safeTop)
-   : Math.max(localizeTop ? 0 : safeTop, topLeftBottom, topRightBottom);
+  const modalSafeTop = Math.max(localizeTop ? 0 : safeTop, topLeftBottom, topRightBottom);
   return {
    paddingTop,
    paddingBottom,
@@ -190,9 +191,9 @@ export function duoCatalogLayout(
    toolbarLeft,
    toolbarRight,
    toolbarGap,
-   bodyTopLeft: 0,
-   bodyTopRight: 0,
-   lyricRailTop: 48,
+   bodyTopLeft,
+   bodyTopRight,
+   lyricRailTop,
    drawerSafeTop: 0,
    drawerSafeLeft,
    drawerSafeRight,
@@ -277,8 +278,21 @@ export function duoWallFocusRegion(
  const contentTop = Math.round(menuTop + wallBtn + 12);
  const dockBottomGap = Math.max(0, chromeHeight - chrome.dock.y - 56);
  const dockTop = chromeHeight - dockBottomGap - 84;
- const contentBottom = Math.max(contentTop + 120, Math.round(dockTop - 12));
+ const settingsBottomGap = Math.max(0, chromeHeight - chrome.settings.y - 56);
+ const settingsTopRest = chromeHeight - settingsBottomGap - 56;
+ let settingsRight = Math.max(14, catalogLayout.paddingRight);
+ const overlapOcc = (a, b) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+ const restBox = { x: chromeWidth - settingsRight - 56, y: settingsTopRest, width: 56, height: 56 };
+ if ((occlusions || []).some(o => o.width > 0 && o.height > 0 && overlapOcc(restBox, o))) {
+  settingsRight = Math.max(settingsRight, Math.round(chromeWidth - chrome.settings.x - 56));
+ }
  const centerX = (contentLeft + contentRight) / 2;
+ const dockWidth = Math.max(1, contentRight - contentLeft);
+ const expandedDockRight = centerX + Math.min(440, dockWidth) / 2;
+ const settingsLeft = chromeWidth - settingsRight - 56;
+ const settingsLifted = !tableMode && expandedDockRight + 12 > settingsLeft;
+ const settingsLiftedTop = chromeHeight - (settingsBottomGap + 98) - 56;
+ let contentBottom = Math.max(contentTop + 120, Math.round(dockTop - 12));
  const maxSide = !wallLandscape ? Math.min(480, Math.round(chromeWidth * 0.72)) : 0;
  const side = Math.min(contentRight - contentLeft, contentBottom - contentTop, maxSide > 0 ? maxSide : Infinity);
  const cardLeft = centerX - side / 2;
@@ -291,17 +305,21 @@ export function duoWallFocusRegion(
    minCardTop = Math.max(minCardTop, Math.ceil(oBottom + 6));
   }
  }
+ if (settingsLifted && cardRight > settingsLeft) {
+  contentBottom = Math.max(contentTop + 120, Math.min(contentBottom, Math.round(settingsLiftedTop - 8)));
+ }
  return {
   wallBtn,
   menuLeft,
   menuTop,
   searchRight,
+  settingsRight,
   contentLeft,
   contentRight,
-  contentTop,
+  contentTop: Math.max(contentTop, minCardTop),
   contentBottom,
   minCardTop,
   dockCenter: centerX,
-  dockWidth: Math.max(1, contentRight - contentLeft),
+  dockWidth,
  };
 }

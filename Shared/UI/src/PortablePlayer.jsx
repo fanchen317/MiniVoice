@@ -122,7 +122,7 @@ export default function PortablePlayer({adapter:provided}){
  // its focused card & expanded dock center with those actual bounds on every Duo posture.
  const wallOcclusions=localizedWall?(globalThis.miniVoiceOcclusions||[]).map(o=>({...o,y:o.y-foldMid})):[];
  const wallRegion=chrome&&catalogLayout?duoWallFocusRegion(chromeWidth,chromeHeight,catalogLayout,chrome,{tableMode,foldGap,occlusions:wallOcclusions}):null;
- const wallCatalogAlignment=wallRegion?{'--mv-chrome-btn':`${wallRegion.wallBtn}px`,'--mv-chrome-menu-left':`${wallRegion.menuLeft}px`,'--mv-chrome-menu-top':`${wallRegion.menuTop}px`,'--mv-chrome-search-right':`${wallRegion.searchRight}px`,'--mv-chrome-search-top':`${wallRegion.menuTop}px`,'--mv-content-left':`${wallRegion.contentLeft}px`,'--mv-content-right':`${wallRegion.contentRight}px`,'--mv-content-top':`${wallRegion.contentTop}px`,'--mv-content-bottom':`${wallRegion.contentBottom}px`,'--mv-content-min-top':`${wallRegion.minCardTop}px`,'--mv-dock-content-center':`${wallRegion.dockCenter}px`,'--mv-dock-content-width':`${wallRegion.dockWidth}px`,'--mv-drawer-pad-y':`${catalogLayout.drawerPadY}px`,'--mv-drawer-safe-left':`${catalogLayout.drawerSafeLeft}px`,'--mv-drawer-safe-right':`${catalogLayout.drawerSafeRight}px`}:{};
+ const wallCatalogAlignment=wallRegion?{'--mv-chrome-btn':`${wallRegion.wallBtn}px`,'--mv-chrome-menu-left':`${wallRegion.menuLeft}px`,'--mv-chrome-menu-top':`${wallRegion.menuTop}px`,'--mv-chrome-search-right':`${wallRegion.searchRight}px`,'--mv-chrome-search-top':`${wallRegion.menuTop}px`,'--mv-chrome-settings-right':`${wallRegion.settingsRight}px`,'--mv-content-left':`${wallRegion.contentLeft}px`,'--mv-content-right':`${wallRegion.contentRight}px`,'--mv-content-top':`${wallRegion.contentTop}px`,'--mv-content-bottom':`${wallRegion.contentBottom}px`,'--mv-content-min-top':`${wallRegion.minCardTop}px`,'--mv-dock-content-center':`${wallRegion.dockCenter}px`,'--mv-dock-content-width':`${wallRegion.dockWidth}px`,'--mv-drawer-pad-y':`${catalogLayout.drawerPadY}px`,'--mv-drawer-safe-left':`${catalogLayout.drawerSafeLeft}px`,'--mv-drawer-safe-right':`${catalogLayout.drawerSafeRight}px`}:{};
  const chromeStyle=chrome?{'--mv-content-left':`${chrome.menu.x}px`,'--mv-content-right':`${chrome.search.x+56}px`,'--mv-dock-content-center':`${(chrome.menu.x+chrome.search.x+56)/2}px`,'--mv-dock-content-width':`${Math.max(1,chrome.search.x+56-chrome.menu.x)}px`,'--mv-safe-left':'0px','--mv-safe-right':'0px','--mv-chrome-safe-top':`${chrome.menu.y-14}px`,'--mv-chrome-safe-bottom':`${chromeHeight-chrome.dock.y-70}px`,'--mv-safe-top':'var(--mv-chrome-safe-top)','--mv-safe-bottom':'var(--mv-chrome-safe-bottom)','--mv-chrome-menu-left':`${chrome.menu.x}px`,'--mv-chrome-menu-top':`${chrome.menu.y}px`,'--mv-chrome-search-right':`${chromeWidth-chrome.search.x-56}px`,'--mv-chrome-search-top':`${chrome.search.y}px`,'--mv-chrome-dock-left':`${chrome.dock.x}px`,'--mv-chrome-dock-bottom':`${chromeHeight-chrome.dock.y-56}px`,'--mv-chrome-settings-right':`${chromeWidth-chrome.settings.x-56}px`,'--mv-chrome-settings-bottom':`${chromeHeight-chrome.settings.y-56}px`,...wallCatalogAlignment}:catalogStyle;
  const wallChrome=useWallChromeMotion(style==='wall'&&expanded&&!tableMode);
 
@@ -176,7 +176,7 @@ export default function PortablePlayer({adapter:provided}){
  const tableSong=tableMode&&tablePreviewId?(songIndex.get(tablePreviewId)||current):current;
  const renderWallPlayer=(song,card,isExpanded=expanded,tablePlayer=false)=><WallPlayer showSeam={adapter.name!=='iOS'} song={song} card={card} current={song.id===snapshot.current} playing={snapshot.playing} favorite={favorites.has(song.id)} lines={displayLyrics} frame={frame} position={snapshot.position} expanded={isExpanded} expansionActive={tableMode&&!tablePlayer?tablePreviewId===song.id:isExpanded} mode={snapshot.mode} onPlay={()=>{adapter.play(song.id,listing.items.map(item=>item.id)).then(refresh).catch(report);}} onToggle={()=>adapter.toggle().catch(report)} onSkip={delta=>skipTrack(delta).catch(report)} onFavorite={()=>favorite(song.id)} allowCollapse={!tablePlayer||Boolean(tablePreviewId)} onExpand={tablePlayer?()=>setTablePreviewId(null):toggleWallExpansion} onClose={back} onSeek={seekTo} onMode={()=>setModal('mode')} kinetic={Boolean(page.wallKinetic)} onKinetic={()=>patch(key,{wallKinetic:!page.wallKinetic}).catch(report)} hasTranslation={lyrics.some(line=>typeof line.translation==='string'&&line.translation.trim())} showTranslation={showTranslation} onTranslation={()=>patch('appearance',{translation:!showTranslation}).catch(report)}/>;
  const hero=<div className="mv-hero"><div className="mv-cover">{current?.artwork?<Artwork src={current.artworkDetail||current.artwork} alt="专辑封面"/>:<div className="mv-art-placeholder">♫</div>}</div><div className="mv-track-meta"><h1>{current?.title||'选择歌曲'}</h1><p>{current?.artist||'MiniVoice'}</p><small>{current?.album||'音乐让生活更美好'}</small></div>{current&&<Button label={favorites.has(current.id)?'取消收藏':'收藏歌曲'} icon="heart" selected={favorites.has(current.id)} onClick={()=>favorite(current.id)}/>}</div>;
- const lyricCard=<GlassPanel className="mv-lyrics">{canExpandLyrics&&<Button label={expanded?'收起歌词':'展开歌词'} icon={expanded?'collapse':'expand'} onClick={()=>patch(key,{lyrics:!expanded}).catch(report)}/>}<Lyrics position={snapshot.position} duration={current?.duration||0} playing={snapshot.playing} expanded={expanded} hasTranslation={lyrics.some(line=>typeof line.translation==='string'&&line.translation.trim())} showTranslation={showTranslation} onTranslation={()=>patch('appearance',{translation:!showTranslation}).catch(report)} lines={displayLyrics} frame={frame} seek={seekTo}/></GlassPanel>;
+ const lyricCard=<GlassPanel className="mv-lyrics">{canExpandLyrics&&<Button label={expanded?'收起歌词':'展开歌词'} icon={expanded?'collapse':'expand'} onClick={()=>patch(key,{lyrics:!expanded}).catch(report)}/>}<Lyrics visible={player||bookMode} layoutKey={style} position={snapshot.position} duration={current?.duration||0} playing={snapshot.playing} expanded={expanded} hasTranslation={lyrics.some(line=>typeof line.translation==='string'&&line.translation.trim())} showTranslation={showTranslation} onTranslation={()=>patch('appearance',{translation:!showTranslation}).catch(report)} lines={displayLyrics} frame={frame} seek={seekTo}/></GlassPanel>;
  const transport=<div className="mv-transport"><Button label="播放模式" icon={['single','modeList','shuffle','repeatOne','repeat'][snapshot.mode]||'modeList'} onClick={()=>setModal('mode')}/><Button label="上一首" icon="prev" onClick={()=>skipTrack(-1).catch(report)}/><Button label={snapshot.playing?'暂停':'播放'} icon={snapshot.playing?'pauseFilled':'play'} onClick={()=>adapter.toggle().catch(report)} selected/><Button label="下一首" icon="next" onClick={()=>skipTrack(1).catch(report)}/><Button label="播放队列" icon="queue" onClick={()=>setModal('queue')}/></div>;
  const seek=<div className="mv-seek"><span>{ms(snapshot.position)}</span><Slider label="播放进度" min={0} max={Math.max(1,current?.duration||1)} step={100} value={Math.min(snapshot.position||0,current?.duration||1)} disabled={!current||!current.duration} resetKey={current?.id} valueText={value=>`${ms(value)} / ${ms(current?.duration)}`} onCommit={seekTo}/><span>{ms(current?.duration)}</span></div>;
  const drawerSearch = style === 'simple' && <input className="mv-drawer-search" placeholder="搜索歌曲、歌手或专辑" aria-label="侧边栏搜索" value={query} onChange={event=>patch(key,{query:event.target.value}).catch(report)}/>;
@@ -242,23 +242,26 @@ function SongList({items,current,page,onAnchor,onSelect,grouped,adapter,favorite
   const first=Math.max(0,Math.floor(top/rowHeight)-2)*columns,last=Math.min(items.length,first+(Math.ceil(height/rowHeight)+4)*columns);
   return <div className="mv-list-shell"><div className="mv-song-list" ref={ref} onScroll={scroll} aria-label={grouped?'分组列表':'歌曲列表'}><div style={{height:totalHeight,position:'relative'}}>{items.slice(first,last).map((item,index)=><div role="button" tabIndex={0} data-song-id={item.id} key={item.id} className={`mv-song ${grouped?'grouped':''} ${current===item.id?'active':''} ${selected.includes(item.id)?'is-selected':''}`} aria-selected={selecting?selected.includes(item.id):undefined} style={{top:Math.floor((index+first)/columns)*rowHeight,height:rowHeight-8,...(grouped?{left:((index+first)%columns)*(width-28)/columns,width:(width-28)/columns-10}:{} )}} onPointerDown={event=>{event.currentTarget.dataset.focusInput='pointer';press.onPointerDown(event,item);}} onPointerMove={press.onPointerMove} onPointerUp={press.onPointerUp} onPointerCancel={press.onPointerCancel} onContextMenu={event=>{if(selecting){event.preventDefault();return;}press.onContextMenu(event,item);}} onClick={event=>{if(!press.consumeClick())onSelect(item,event);}} onKeyDown={event=>{event.currentTarget.dataset.focusInput='keyboard';if(event.target===event.currentTarget&&(event.key==='Enter'||event.key===' ')){event.preventDefault();onSelect(item,event);}}}>{selecting&&!grouped&&<span className="mv-selection-check" aria-hidden="true">{selected.includes(item.id)?'✓':'○'}</span>}{item.artwork?<Artwork src={item.artwork} loading="lazy"/>:<span className="mv-small-art">♫</span>}<span className="mv-song-meta"><strong>{item.title}</strong><small>{grouped?`${item.count} 首歌曲`:sidebar?item.artist:`${item.artist} · ${item.album}`}</small></span>{!grouped&&<><small className="mv-song-duration">{ms(item.duration)}</small>{onFavorite&&!sidebar&&!selecting&&<ActionButton className={`mv-favorite ${favorites.has(item.id)?'saved':''}`} aria-label={favorites.has(item.id)?'取消收藏':'收藏歌曲'} onClick={event=>{event.stopPropagation();onFavorite(item.id);}}><Icon name="heart"/></ActionButton>}{current===item.id&&playing&&<span className="mv-equalizer" aria-label="正在播放"><i/><i/><i/><i/></span>}</>}</div>)}</div>{!items.length&&<p className="mv-empty">{emptyText}</p>}</div><ScrollRail target={ref} contentHeight={totalHeight}/></div>;
 }
-function Lyrics({lines,frame,seek,hasTranslation,showTranslation,onTranslation,position=0,duration=0,playing=false,expanded=false}){
- const resumeTimer=useRef(null),swept=useRef(null),dragStart=useRef(null),[resumeTick,setResumeTick]=useState(0),[tapTick,setTapTick]=useState(0);
+function Lyrics({lines,frame,seek,hasTranslation,showTranslation,onTranslation,position=0,duration=0,playing=false,expanded=false,visible=true,layoutKey=''}){
+ const resumeTimer=useRef(null),swept=useRef(null),dragStart=useRef(null),wasVisible=useRef(visible),[resumeTick,setResumeTick]=useState(0),[tapTick,setTapTick]=useState(0);
  const ref=useRef(null),manualUntil=useRef(0),scrollFrame=useRef(0),clock=useRef(null),[contentHeight,setContentHeight]=useState(0),normalized=useMemo(()=>normalizeLyrics(lines),[lines]),display=useMemo(()=>normalized.map((line,index)=>displayLine(line,normalized.slice(index+1).find(next=>next.time>line.time)?.time,duration/1000)),[normalized,duration]);
  clock.current=samplePlaybackClock(clock.current,position/1000,playing,performance.now());
+ const centerScrollTop=(view,target)=>Math.max(0,target.offsetTop-view.clientHeight/2+target.offsetHeight/2);
  useEffect(()=>{
-  const view=ref.current;let pending=0,disposed=false;
+  const view=ref.current;if(!view||!visible)return;let pending=0,disposed=false;
   const center=()=>{
-   if(disposed)return;
+   if(disposed||view.clientHeight<=0)return;
    // Geometry changes invalidate the destination of any in-flight scroll.
    cancelAnimationFrame(scrollFrame.current);
    setContentHeight(view.scrollHeight);
    if(performance.now()<manualUntil.current)return;
    const current=view.querySelector('[data-active=true]');
-   if(current)view.scrollTop+=current.getBoundingClientRect().top-view.getBoundingClientRect().top-view.clientHeight/2+current.getBoundingClientRect().height/2;
+   if(current)view.scrollTop=centerScrollTop(view,current);
   };
   const measure=()=>{
+   if(disposed||view.clientHeight<=0||view.clientWidth<=0)return;
    const metrics=regularLyricMetrics(view.clientWidth,view.clientHeight,expanded,hasTranslation&&showTranslation);
+   view.dataset.compactLyrics=String(Boolean(metrics.compact));
    view.style.setProperty('--mv-regular-font',`${metrics.font}px`);
    view.style.setProperty('--mv-regular-row',`${metrics.row}px`);
    view.style.setProperty('--mv-lyric-padding',`${view.clientHeight/2}px`);
@@ -270,8 +273,30 @@ function Lyrics({lines,frame,seek,hasTranslation,showTranslation,onTranslation,p
   view.querySelectorAll('[data-active]').forEach(row=>observer.observe(row));
   document.fonts?.ready.then(()=>{if(!disposed)measure();});measure();
   return()=>{disposed=true;observer.disconnect();cancelAnimationFrame(pending);};
- },[display,expanded,hasTranslation,showTranslation]);
- useEffect(()=>{let resume;const center=()=>{if(performance.now()<manualUntil.current){resume=setTimeout(center,manualUntil.current-performance.now()+16);return;}const view=ref.current,target=view?.querySelector('[data-active=true]');if(!target)return;cancelAnimationFrame(scrollFrame.current);const from=view.scrollTop,to=from+target.getBoundingClientRect().top-view.getBoundingClientRect().top-view.clientHeight/2+target.clientHeight/2,began=performance.now();const tick=now=>{const reduced=document.documentElement.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion:reduce)').matches,p=reduced?1:Math.min(1,(now-began)/400),eased=p<.5?2*p*p:1-(-2*p+2)**2/2;view.scrollTop=from+(to-from)*eased;if(p<1)scrollFrame.current=requestAnimationFrame(tick);};scrollFrame.current=requestAnimationFrame(tick);};center();return()=>{clearTimeout(resume);cancelAnimationFrame(scrollFrame.current);};},[frame.index,display,resumeTick,tapTick,expanded,hasTranslation,showTranslation]);
+ },[display,expanded,hasTranslation,showTranslation,visible,layoutKey]);
+ useEffect(()=>{
+  const becameVisible=visible&&!wasVisible.current;
+  wasVisible.current=visible;
+  if(!visible)return;
+  let resume,snapFrame=0;
+  const center=()=>{
+   if(performance.now()<manualUntil.current){resume=setTimeout(center,manualUntil.current-performance.now()+16);return;}
+   const view=ref.current,target=view?.querySelector('[data-active=true]');
+   if(!target||view.clientHeight<=0)return;
+   cancelAnimationFrame(scrollFrame.current);
+   const to=centerScrollTop(view,target);
+   if(becameVisible){
+    view.scrollTop=to;
+    snapFrame=requestAnimationFrame(()=>{const t=view.querySelector('[data-active=true]');if(t&&view.clientHeight>0&&performance.now()>=manualUntil.current)view.scrollTop=centerScrollTop(view,t);});
+    return;
+   }
+   const from=view.scrollTop,began=performance.now();
+   const tick=now=>{const reduced=document.documentElement.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion:reduce)').matches,p=reduced?1:Math.min(1,(now-began)/400),eased=p<.5?2*p*p:1-(-2*p+2)**2/2;view.scrollTop=from+(to-from)*eased;if(p<1)scrollFrame.current=requestAnimationFrame(tick);};
+   scrollFrame.current=requestAnimationFrame(tick);
+  };
+  center();
+  return()=>{clearTimeout(resume);cancelAnimationFrame(snapFrame);cancelAnimationFrame(scrollFrame.current);};
+ },[frame.index,display,resumeTick,tapTick,expanded,hasTranslation,showTranslation,visible]);
  useEffect(()=>{let animation,timer;const paint=()=>{const sample=clock.current,reduced=document.documentElement.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion:reduce)').matches,time=playbackTime(sample,performance.now());const surface=ref.current?.querySelector('[data-active=true]>.lyric-content');if(swept.current&&swept.current!==surface)clearLyricSweep(swept.current);swept.current=surface;const next=paintLyricSweep(surface,time,{reduced});if(sample.playing){if(reduced)timer=setTimeout(paint,lyricSweepDelay(next));else animation=requestAnimationFrame(paint);}};paint();return()=>{cancelAnimationFrame(animation);clearTimeout(timer);};},[display,frame.index,playing,playing?null:position]);
  useEffect(()=>()=>clearTimeout(resumeTimer.current),[]);
  const manual=()=>{manualUntil.current=performance.now()+2000;cancelAnimationFrame(scrollFrame.current);clearTimeout(resumeTimer.current);resumeTimer.current=setTimeout(()=>setResumeTick(value=>value+1),2016);};
