@@ -78,8 +78,9 @@ export default function PortablePlayer({adapter:provided}){
  const artworkFraming=useMemo(()=>normalizeArtworkFraming(appearance.artworkFraming),[appearance.artworkFraming]);
  const saveArtworkAnchor=(identity,anchor)=>reduce(state=>({type:'page',key:'appearance',patch:{artworkFraming:updateArtworkAnchor(state.pages?.appearance?.artworkFraming,identity,anchor)}})).catch(report);
  const showTranslation=appearance.translation!==false,displayLyrics=useMemo(()=>showTranslation?lyrics:lyrics.map(line=>({...line,translation:''})),[lyrics,showTranslation]);
- const [fold,setFold]=useState(()=>globalThis.miniVoiceFold||{top:0,bottom:0});
- useEffect(()=>{const sync=()=>setFold(globalThis.miniVoiceFold||{top:0,bottom:0});globalThis.addEventListener('minivoice-insets',sync);sync();return()=>globalThis.removeEventListener('minivoice-insets',sync);},[]);
+ const [insetsState,setInsetsState]=useState(()=>({fold:globalThis.miniVoiceFold||{top:0,bottom:0},revision:0}));
+ const fold=insetsState.fold,insetsRevision=insetsState.revision;
+ useLayoutEffect(()=>{const sync=()=>setInsetsState(prev=>({fold:globalThis.miniVoiceFold||{top:0,bottom:0},revision:prev.revision+1}));globalThis.addEventListener('minivoice-insets',sync);sync();return()=>globalThis.removeEventListener('minivoice-insets',sync);},[]);
  const targetTableMode=adapter.name==='iOS'&&fold.top>0&&fold.bottom>=fold.top;
  const animateFold=adapter.name==='iOS'&&style==='wall'&&!(fold.left>0)&&(root.current?.clientWidth||innerWidth)<(root.current?.clientHeight||innerHeight);
  const foldPresentation=useFoldPresentation(root,targetTableMode,animateFold),tableMode=foldPresentation.active;
@@ -88,7 +89,7 @@ export default function PortablePlayer({adapter:provided}){
  const tableCanvas=useRef({height:foldMid,contentHeight:fold.top});
  if(targetTableMode)tableCanvas.current={height:foldMid,contentHeight:fold.top};
  const bookMode=adapter.name==='iOS'&&fold.left>0;
- const [regionLandscape,setRegionLandscape]=useState(false);
+ const [regionLandscape,setRegionLandscape]=useState(()=>innerWidth>innerHeight-foldMid);
  const [viewportBox,setViewportBox]=useState(()=>({width:innerWidth,height:innerHeight}));
  useLayoutEffect(()=>{const node=root.current;if(!node)return;const measure=()=>{setRegionLandscape(node.clientWidth>node.clientHeight-foldMid);setViewportBox(prev=>prev.width===node.clientWidth&&prev.height===node.clientHeight?prev:{width:node.clientWidth,height:node.clientHeight});};const observer=new ResizeObserver(measure);observer.observe(node);measure();return()=>observer.disconnect();},[foldMid]);
  const canExpandLyrics=style!=='wall'&&!(adapter.name==='iOS'&&(regionLandscape||bookMode||tableMode));
@@ -105,7 +106,7 @@ export default function PortablePlayer({adapter:provided}){
   const s=getComputedStyle(document.documentElement);
   const safe={top:parseFloat(s.getPropertyValue('--mv-safe-top'))||0,bottom:parseFloat(s.getPropertyValue('--mv-safe-bottom'))||0,left:parseFloat(s.getPropertyValue('--mv-safe-left'))||0,right:parseFloat(s.getPropertyValue('--mv-safe-right'))||0};
   return duoCatalogLayout(viewportBox.width,viewportBox.height,safe,globalThis.miniVoiceOcclusions||[],{tableMode,foldMid,foldGap,foldLeft:fold.left||0});
- },[localizedCatalog,viewportBox.width,viewportBox.height,fold,tableMode,foldMid,foldGap]);
+ },[localizedCatalog,viewportBox.width,viewportBox.height,fold,insetsRevision,tableMode,foldMid,foldGap]);
  const iosBarLandscapeStyle=useMemo(()=>{
   if(adapter.name!=='iOS'||style==='wall'||isDuo||!regionLandscape)return null;
   const s=getComputedStyle(document.documentElement);
@@ -113,7 +114,7 @@ export default function PortablePlayer({adapter:provided}){
   const padTop=Math.max(10,safeTop),padBottom=Math.max(12,safeBottom),usableW=Math.max(1,viewportBox.width-safeLeft-safeRight-32),bodyH=Math.max(1,viewportBox.height-padTop-48-10-padBottom);
   const lp=landscapePlayerMetrics(usableW,bodyH);
   return {'--mv-lp-left':`${lp.leftWidth}px`,'--mv-lp-cover':`${lp.coverSize}px`,'--mv-lp-gap':`${lp.columnGap}px`,'--mv-lp-top-gap':'10px'};
- },[adapter.name,style,isDuo,regionLandscape,viewportBox.width,viewportBox.height]);
+ },[adapter.name,style,isDuo,regionLandscape,viewportBox.width,viewportBox.height,insetsRevision]);
  const localizedWall=adapter.name==='iOS'&&style==='wall'&&isDuo;
  const chromeWidth=viewportBox.width,chromeHeight=viewportBox.height-foldMid;
  const chrome=localizedWall?duoChromeGeometry(chromeWidth,chromeHeight,(globalThis.miniVoiceOcclusions||[]).map(o=>({...o,y:o.y-foldMid})),foldGap):null;
@@ -122,7 +123,7 @@ export default function PortablePlayer({adapter:provided}){
  // its focused card & expanded dock center with those actual bounds on every Duo posture.
  const wallOcclusions=localizedWall?(globalThis.miniVoiceOcclusions||[]).map(o=>({...o,y:o.y-foldMid})):[];
  const wallRegion=chrome&&catalogLayout?duoWallFocusRegion(chromeWidth,chromeHeight,catalogLayout,chrome,{tableMode,foldGap,occlusions:wallOcclusions}):null;
- const wallCatalogAlignment=wallRegion?{'--mv-chrome-btn':`${wallRegion.wallBtn}px`,'--mv-chrome-menu-left':`${wallRegion.menuLeft}px`,'--mv-chrome-menu-top':`${wallRegion.menuTop}px`,'--mv-chrome-search-right':`${wallRegion.searchRight}px`,'--mv-chrome-search-top':`${wallRegion.menuTop}px`,'--mv-chrome-settings-right':`${wallRegion.settingsRight}px`,'--mv-content-left':`${wallRegion.contentLeft}px`,'--mv-content-right':`${wallRegion.contentRight}px`,'--mv-content-top':`${wallRegion.contentTop}px`,'--mv-content-bottom':`${wallRegion.contentBottom}px`,'--mv-content-min-top':`${wallRegion.minCardTop}px`,'--mv-dock-content-center':`${wallRegion.dockCenter}px`,'--mv-dock-content-width':`${wallRegion.dockWidth}px`,'--mv-drawer-pad-y':`${catalogLayout.drawerPadY}px`,'--mv-drawer-safe-left':`${catalogLayout.drawerSafeLeft}px`,'--mv-drawer-safe-right':`${catalogLayout.drawerSafeRight}px`}:{};
+ const wallCatalogAlignment=wallRegion?{'--mv-chrome-btn':`${wallRegion.wallBtn}px`,'--mv-chrome-menu-left':`${wallRegion.menuLeft}px`,'--mv-chrome-menu-top':`${wallRegion.menuTop}px`,'--mv-chrome-search-right':`${wallRegion.searchRight}px`,'--mv-chrome-search-top':`${wallRegion.menuTop}px`,'--mv-chrome-settings-right':`${wallRegion.settingsRight}px`,'--mv-chrome-settings-bottom':`${wallRegion.settingsBottomGap}px`,'--mv-chrome-dock-left':`${wallRegion.dockLeft}px`,'--mv-chrome-dock-bottom':`${wallRegion.dockBottomGap}px`,'--mv-chrome-expanded-bottom':wallRegion.expandedBottomGap===wallRegion.dockBottomGap?undefined:`${wallRegion.expandedBottomGap}px`,'--mv-focus-max-side':`${wallRegion.maxSide}px`,'--mv-content-left':`${wallRegion.contentLeft}px`,'--mv-content-right':`${wallRegion.contentRight}px`,'--mv-content-top':`${wallRegion.contentTop}px`,'--mv-content-bottom':`${wallRegion.contentBottom}px`,'--mv-content-min-top':`${wallRegion.minCardTop}px`,'--mv-dock-content-center':`${wallRegion.dockCenter}px`,'--mv-dock-content-width':`${wallRegion.dockWidth}px`,'--mv-drawer-pad-y':`${catalogLayout.drawerPadY}px`,'--mv-drawer-safe-left':`${catalogLayout.drawerSafeLeft}px`,'--mv-drawer-safe-right':`${catalogLayout.drawerSafeRight}px`}:{};
  const chromeStyle=chrome?{'--mv-content-left':`${chrome.menu.x}px`,'--mv-content-right':`${chrome.search.x+56}px`,'--mv-dock-content-center':`${(chrome.menu.x+chrome.search.x+56)/2}px`,'--mv-dock-content-width':`${Math.max(1,chrome.search.x+56-chrome.menu.x)}px`,'--mv-safe-left':'0px','--mv-safe-right':'0px','--mv-chrome-safe-top':`${chrome.menu.y-14}px`,'--mv-chrome-safe-bottom':`${chromeHeight-chrome.dock.y-70}px`,'--mv-safe-top':'var(--mv-chrome-safe-top)','--mv-safe-bottom':'var(--mv-chrome-safe-bottom)','--mv-chrome-menu-left':`${chrome.menu.x}px`,'--mv-chrome-menu-top':`${chrome.menu.y}px`,'--mv-chrome-search-right':`${chromeWidth-chrome.search.x-56}px`,'--mv-chrome-search-top':`${chrome.search.y}px`,'--mv-chrome-dock-left':`${chrome.dock.x}px`,'--mv-chrome-dock-bottom':`${chromeHeight-chrome.dock.y-56}px`,'--mv-chrome-settings-right':`${chromeWidth-chrome.settings.x-56}px`,'--mv-chrome-settings-bottom':`${chromeHeight-chrome.settings.y-56}px`,...wallCatalogAlignment}:catalogStyle;
  const wallChrome=useWallChromeMotion(style==='wall'&&expanded&&!tableMode);
 

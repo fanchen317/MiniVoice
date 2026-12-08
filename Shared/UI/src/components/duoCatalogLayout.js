@@ -1,3 +1,5 @@
+import {duoLandscapeWallBottom} from './duoChromeGeometry.js';
+
 // Compute proportional left-column & square-cover dimensions for iOS landscape
 // 2-column Now Playing so cover top & transport bottom align flush with lyrics.
 export function landscapePlayerMetrics(usableWidth, bodyHeight, { bookLeftWidth = 0 } = {}) {
@@ -261,6 +263,10 @@ export function duoCatalogLayout(
 
 // Compute Music Wall focused-card & expanded-dock bounds on iPhone Duo from the
 // aligned toolbar buttons (duoCatalogLayout) and bottom dock (duoChromeGeometry).
+// The outer landscape pane fits 278px between the toolbar and expanded dock.
+// Use the same zoom basis on the outer portrait and lower half-fold pane.
+const COMPACT_WALL_MAX_SIDE = 278;
+
 export function duoWallFocusRegion(
  chromeWidth,
  chromeHeight,
@@ -269,6 +275,7 @@ export function duoWallFocusRegion(
  { tableMode = false, foldGap = 0, occlusions = [] } = {},
 ) {
  const wallLandscape = chromeWidth > chromeHeight;
+ const compactWall = tableMode || Math.min(chromeWidth, chromeHeight) < 540;
  const wallBtn = tableMode || wallLandscape ? 48 : 58;
  const menuLeft = catalogLayout.paddingLeft + catalogLayout.toolbarLeft;
  const menuTop = tableMode ? foldGap + 6 : catalogLayout.paddingTop + ((wallLandscape ? 48 : 64) - wallBtn) / 2;
@@ -276,24 +283,33 @@ export function duoWallFocusRegion(
  const contentLeft = catalogLayout.paddingLeft;
  const contentRight = Math.max(contentLeft + 120, chromeWidth - catalogLayout.paddingRight);
  const contentTop = Math.round(menuTop + wallBtn + 12);
- const dockBottomGap = Math.max(0, chromeHeight - chrome.dock.y - 56);
- const dockTop = chromeHeight - dockBottomGap - 84;
- const settingsBottomGap = Math.max(0, chromeHeight - chrome.settings.y - 56);
- const settingsTopRest = chromeHeight - settingsBottomGap - 56;
- let settingsRight = Math.max(14, catalogLayout.paddingRight);
- const overlapOcc = (a, b) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
- const restBox = { x: chromeWidth - settingsRight - 56, y: settingsTopRest, width: 56, height: 56 };
- if ((occlusions || []).some(o => o.width > 0 && o.height > 0 && overlapOcc(restBox, o))) {
-  settingsRight = Math.max(settingsRight, Math.round(chromeWidth - chrome.settings.x - 56));
- }
  const centerX = (contentLeft + contentRight) / 2;
- const dockWidth = Math.max(1, contentRight - contentLeft);
+ const contentWidth = Math.max(1, contentRight - contentLeft);
+ let settingsRight = Math.max(14, catalogLayout.paddingRight);
+ const bottom = compactWall && wallLandscape && !tableMode
+  ? duoLandscapeWallBottom(chromeWidth, chromeHeight, centerX, contentWidth, settingsRight, occlusions)
+  : null;
+ const dock = bottom?.dock ?? chrome.dock;
+ const settings = bottom?.settings ?? chrome.settings;
+ const dockBottomGap = chromeHeight - dock.y - dock.height;
+ const expandedBottomGap = bottom ? chromeHeight - bottom.expanded.y - bottom.expanded.height : dockBottomGap;
+ const dockTop = chromeHeight - expandedBottomGap - 84;
+ const settingsBottomGap = chromeHeight - settings.y - settings.height;
+ const overlapOcc = (a, b) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+ const restBox = { ...settings, x: chromeWidth - settingsRight - settings.width };
+ if (bottom) {
+  settingsRight = chromeWidth - settings.x - settings.width;
+ } else if (occlusions.some(o => o.width > 0 && o.height > 0 && overlapOcc(restBox, o))) {
+  settingsRight = Math.max(settingsRight, Math.round(chromeWidth - settings.x - settings.width));
+ }
+ const dockWidth = bottom?.dockWidth ?? contentWidth;
  const expandedDockRight = centerX + Math.min(440, dockWidth) / 2;
  const settingsLeft = chromeWidth - settingsRight - 56;
- const settingsLifted = !tableMode && expandedDockRight + 12 > settingsLeft;
+ const settingsLifted = !tableMode && expandedDockRight + 12 > settingsLeft
+  && dockTop + 84 + 12 > settings.y && dockTop < settings.y + settings.height + 12;
  const settingsLiftedTop = chromeHeight - (settingsBottomGap + 98) - 56;
  let contentBottom = Math.max(contentTop + 120, Math.round(dockTop - 12));
- const maxSide = !wallLandscape ? Math.min(480, Math.round(chromeWidth * 0.72)) : 0;
+ const maxSide = compactWall ? COMPACT_WALL_MAX_SIDE : !wallLandscape ? Math.min(480, Math.round(chromeWidth * 0.72)) : 0;
  const side = Math.min(contentRight - contentLeft, contentBottom - contentTop, maxSide > 0 ? maxSide : Infinity);
  const cardLeft = centerX - side / 2;
  const cardRight = centerX + side / 2;
@@ -314,11 +330,16 @@ export function duoWallFocusRegion(
   menuTop,
   searchRight,
   settingsRight,
+  settingsBottomGap,
+  dockLeft: dock.x,
+  dockBottomGap,
+  expandedBottomGap,
   contentLeft,
   contentRight,
   contentTop: Math.max(contentTop, minCardTop),
   contentBottom,
   minCardTop,
+  maxSide,
   dockCenter: centerX,
   dockWidth,
  };

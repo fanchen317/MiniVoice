@@ -611,7 +611,8 @@
 .mv-workspace[data-presentation=mobile][data-host=iOS][data-wall-localized=true].style-wall .mv-toolbar{left:var(--mv-chrome-menu-left);right:var(--mv-chrome-search-right);top:0;height:56px}
 .mv-workspace[data-presentation=mobile][data-host=iOS][data-wall-localized=true].style-wall .mv-toolbar>.mv-button:first-child{position:absolute;left:0;top:var(--mv-chrome-menu-top)}
 .mv-workspace[data-presentation=mobile][data-host=iOS][data-wall-localized=true].style-wall .mv-toolbar .mv-search-control{top:calc(var(--mv-chrome-search-top) + 28px)}
-.mv-workspace[data-presentation=mobile][data-host=iOS][data-wall-localized=true].style-wall .mv-wall-dock.mv-dock{bottom:var(--mv-chrome-dock-bottom)}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-wall-localized=true].style-wall .mv-wall-dock.mv-dock{bottom:var(--mv-chrome-expanded-bottom,var(--mv-chrome-dock-bottom))}
+.mv-workspace[data-presentation=mobile][data-host=iOS][data-wall-localized=true].style-wall .mv-wall-dock.mv-dock.is-compact{bottom:var(--mv-chrome-dock-bottom)}
 .mv-workspace[data-presentation=mobile][data-host=iOS][data-wall-localized=true].style-wall .mv-wall-dock.mv-dock.is-compact{left:var(--mv-chrome-dock-left)}
 .mv-workspace[data-presentation=mobile][data-host=iOS][data-wall-localized=true].style-wall [data-wall-control=settings]{right:var(--mv-chrome-settings-right);bottom:var(--mv-chrome-settings-bottom)}
 .mv-workspace[data-presentation=mobile][data-host=iOS][data-wall-localized=true].style-wall[data-dock-overlap=true] [data-wall-control=settings]{bottom:calc(var(--mv-chrome-settings-bottom) + 98px)}

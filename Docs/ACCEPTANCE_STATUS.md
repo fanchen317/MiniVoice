@@ -2120,3 +2120,10 @@ iOS 的 Wall 现使用 nativeScrolling 配置：单个 WKWebView 内的 overflow
   - `node Scripts/checks/check-ui-standards.mjs`（153 源文件）、`node --test Shared/UI/test/*.test.mjs`（**229/229 通过**，含紧凑三行歌词与展开/半折横屏全宽局部避让单测）；
   - `Scripts/tests/test-ios-duo-focus.cjs` 与 `Scripts/tests/test-ios-duo-matrix.cjs`（48 格全量矩阵 + 展开横屏全宽/工具避让/音乐墙整屏居中与右下角设置按钮 + 闭合竖屏音乐库进入播放器歌词居中断言）全部通过，并核查 `open-landscape-library-main.png`、`open-landscape-simple-main.png`、`wall-focus-open-landscape.png`、`wall-focus-book-landscape.png` 与 `probe-outer-portrait-library.png`；
   - `Shared/UI` 生产包与 `Debug-iphonesimulator/MiniVoice.app` 已重新构建通过；真实 Device Hub 姿态与实机体验继续标记为待验收。
+
+## 2026-12-08 iPhone Duo 音乐墙缩放与外屏横屏底栏
+
+- 外屏竖屏、外屏横屏和半折竖屏下半区统一聚焦卡缩放基准。外屏横屏的播放栏圆钮、展开播放栏和设置按钮独立避让系统保留区，优先沉底。
+- **通过**：组件边界门禁、共享单元测试 230 项、Electron 音乐墙聚焦专项和 iOS Debug 模拟器构建。Electron 旋转及折叠用例测得三个形态下 100% 聚焦卡均约 232 CSS px，两侧下角遮挡用例的播放栏和设置按钮底距均为 14 CSS px。专用 iPhone Duo 模拟器的真实 WKWebView 外屏竖屏回归通过 68 项。
+- **独立失败**：共享音乐墙全量 Electron 测试在待解码封面交接断言处停止，提交前的隔离副本复现同一失败。
+- **待验收**：实际 iPhone Duo 左右横屏和折叠切换、实体设备触控。

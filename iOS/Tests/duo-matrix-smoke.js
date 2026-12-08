@@ -12,7 +12,9 @@ const record=async(style,theme,page)=>{
  const main=document.querySelector('main'),fold=window.miniVoiceFold||{},lower=main.dataset.tableMode==='true'?(fold.top+fold.bottom)/2:0;
  const selectors={scene:'.mv-scene',toolbar:'.mv-toolbar',drawer:'.mv-drawer-shade[data-open=true] .mv-drawer',modal:'.mv-modal',dock:'.mv-dock',hero:'.mv-hero',lyrics:'.mv-lyrics',table:'.mv-table-player'};
  const boxes=Object.fromEntries(Object.entries(selectors).flatMap(([key,selector])=>{const e=document.querySelector(selector);return e&&getComputedStyle(e).display!=='none'&&e.getBoundingClientRect().height>0?[[key,rect(e)]]:[]}));
- const row={style,theme,page,width:innerWidth,height:innerHeight,fold,table:main.dataset.tableMode,boxes};rows.push(row);
+ const scale=window.visualViewport?.scale??1,scrollW=document.documentElement.scrollWidth;
+ const row={style,theme,page,width:innerWidth,height:innerHeight,scale,scrollW,fold,table:main.dataset.tableMode,boxes};rows.push(row);
+ if(Math.abs(scale-1)>.001||scrollW>innerWidth+1)failures.push({...row,reason:'unexpected global page scale or document overflow'});
  for(const key of ['drawer','modal','dock','toolbar']){const r=boxes[key];if(!r)continue;if(r.x<-.6||r.y<lower-.6||r.right>innerWidth+.6||r.bottom>innerHeight+.6)failures.push({...row,reason:key+' outside active region'});}
  if (sidebarAudit && fold.left) {
   if (boxes.modal && boxes.modal.right > fold.left + 0.5) failures.push({...row, reason:'sheet crosses the fold'});

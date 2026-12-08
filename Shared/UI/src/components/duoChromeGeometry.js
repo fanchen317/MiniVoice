@@ -1,3 +1,44 @@
+const gap = 14;
+const buttonSide = 56;
+const expandedDockHeight = 84;
+const overlaps = (a, b) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+
+export function duoLandscapeWallBottom(width, height, center, contentWidth, settingsRight, occlusions) {
+ const bottom = height - gap;
+ const compactY = bottom - buttonSide;
+ const settingsX = width - settingsRight - buttonSide;
+ const fit = (box, horizontal) => {
+  const clear = rect => !occlusions.some(region => overlaps(rect, region));
+  if (clear(box)) return box;
+  const candidates = occlusions.flatMap(region => [
+   ...(horizontal ? [
+    { ...box, x: region.x - gap - box.width },
+    { ...box, x: region.x + region.width + gap },
+   ] : []),
+   { ...box, y: region.y - gap - box.height },
+  ]);
+  return candidates
+   .filter(rect => rect.x >= gap && rect.x + rect.width <= width - gap && rect.y >= gap && clear(rect))
+   .sort((a, b) => b.y - a.y || Math.abs(a.x - box.x) - Math.abs(b.x - box.x))[0] || box;
+ };
+ const dock = fit({ x: gap, y: compactY, width: buttonSide, height: buttonSide }, true);
+ const settings = fit({ x: settingsX, y: compactY, width: buttonSide, height: buttonSide }, true);
+ const expandedY = bottom - expandedDockHeight;
+ const bottomRegions = occlusions.filter(region => region.y < bottom && region.y + region.height > expandedY);
+ const sideClearance = bottomRegions.reduce((clearance, region) => {
+  const edge = region.x + region.width;
+  const distance = edge <= center ? center - edge : region.x >= center ? region.x - center : 0;
+  return Math.min(clearance, Math.max(0, distance - gap));
+ }, contentWidth / 2);
+ const maxWidth = Math.min(440, contentWidth);
+ const besideSettings = settings.y === compactY ? 2 * (settings.x - 12 - center) : maxWidth;
+ const widthOnBottom = Math.min(maxWidth, 2 * sideClearance, besideSettings);
+ // Leave enough room for five 44px controls and the track information.
+ const dockWidth = widthOnBottom >= 288 ? widthOnBottom : maxWidth;
+ const expanded = fit({ x: center - dockWidth / 2, y: expandedY, width: dockWidth, height: expandedDockHeight }, false);
+ return { dock, settings, expanded, dockWidth };
+}
+
 // Localized system cutouts do not reserve a full-height column on the inner display.
 export function duoChromeGeometry(width,height,occlusions=[],topInset=0){
  const side=56,gap=14,overlap=(a,b)=>a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y;

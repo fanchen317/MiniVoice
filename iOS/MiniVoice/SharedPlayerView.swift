@@ -63,14 +63,17 @@ private struct SharedPlayerWebView: UIViewRepresentable {
         host.installBridgeScript(in: configuration.userContentController)
         let web = SharedContentWebView(frame: .zero, configuration: configuration)
         web.navigationDelegate = host
+        web.scrollView.delegate = host
+        web.onInsetsSeedChange = { [weak host, weak web] seed in
+            guard let host, let web else { return }
+            host.installBridgeScript(in: web.configuration.userContentController, insetsSeed: seed)
+        }
         web.isOpaque = true
         web.backgroundColor = UIColor(red: 24/255, green: 39/255, blue: 32/255, alpha: 1)
         web.scrollView.backgroundColor = web.backgroundColor
         web.underPageBackgroundColor = web.backgroundColor!
-        web.scrollView.isScrollEnabled = false
-        web.scrollView.pinchGestureRecognizer?.isEnabled = false
-        web.scrollView.bouncesZoom = false
         web.scrollView.contentInsetAdjustmentBehavior = .never
+        web.lockPageZoom()
         #if DEBUG
         web.isInspectable = true
         #endif
@@ -118,6 +121,8 @@ private struct SharedPlayerWebView: UIViewRepresentable {
     static func dismantleUIView(_ view: UIView, coordinator: SharedPlayerHost) {
         coordinator.disconnect()
         guard let web = coordinator.web else { return }
+        web.navigationDelegate = nil
+        web.scrollView.delegate = nil
         web.configuration.userContentController.removeScriptMessageHandler(forName: "MiniVoice")
         web.stopLoading()
         coordinator.web = nil
@@ -125,7 +130,7 @@ private struct SharedPlayerWebView: UIViewRepresentable {
 }
 
 @MainActor
-private final class SharedPlayerHost: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, WKNavigationDelegate {
+private final class SharedPlayerHost: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, WKNavigationDelegate, UIScrollViewDelegate {
     weak var web: WKWebView?
     weak var startupCover: UIView?
     let library: MusicLibrary
@@ -492,7 +497,13 @@ private final class SharedPlayerHost: NSObject, WKScriptMessageHandler, WKURLSch
         if let navigation { navigationGenerations[ObjectIdentifier(navigation)] = webDiagnostics.generation }
     }
 
-    func installBridgeScript(in controller: WKUserContentController) {
+    func viewForZooming(in scrollView: UIScrollView) -> UIView? { nil }
+
+    func scrollViewDidZoom(_ scrollView: UIScrollView) {
+        if scrollView.zoomScale != 1 { scrollView.zoomScale = 1 }
+    }
+
+    func installBridgeScript(in controller: WKUserContentController, insetsSeed: String = "") {
         // Replace only this host's document-start bridge; keep any other scripts.
         if let bridgeScript {
             var removedOwnedScript = false
@@ -508,22 +519,39 @@ private final class SharedPlayerHost: NSObject, WKScriptMessageHandler, WKURLSch
             retained.forEach { controller.addUserScript($0) }
         }
         let bridgeScript = WKUserScript(source: """
+        \(insetsSeed)
+        const mvViewportContent = 'width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,shrink-to-fit=no,viewport-fit=cover';
+        const mvSyncViewport = () => {
+          document.querySelector('meta[name=viewport]')?.setAttribute('content', mvViewportContent);
+          if (!window.__mvInsetsReady && document.documentElement) {
+            for (const side of ['top','right','bottom','left'])
+              document.documentElement.style.setProperty('--mv-safe-' + side, 'env(safe-area-inset-' + side + ',0px)');
+          }
+        };
+        mvSyncViewport();
+        addEventListener('DOMContentLoaded', mvSyncViewport, { once: true });
         addEventListener('DOMContentLoaded', () => {
-          document.querySelector('meta[name=viewport]')?.setAttribute('content','width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover');
-          for (const side of ['top','right','bottom','left'])
-            document.documentElement.style.setProperty('--mv-safe-' + side, 'env(safe-area-inset-' + side + ',0px)');
-        });
-        addEventListener('DOMContentLoaded', () => {
-          const observer = new MutationObserver(check);
-          function check() {
-            if (!document.querySelector('.mv-workspace[data-ready="true"]')) return;
+          let settled = false;
+          let fallbackTimer = 0;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(fallbackTimer);
             observer.disconnect();
+            removeEventListener('minivoice-insets', check);
             requestAnimationFrame(() => requestAnimationFrame(() =>
               webkit.messageHandlers.MiniVoice.postMessage({startupReady:true,startupGeneration:\(webDiagnostics.generation)})));
+          };
+          const observer = new MutationObserver(check);
+          function check() {
+            if (settled || !document.querySelector('.mv-workspace[data-ready="true"]')) return;
+            if (window.__mvInsetsReady) { finish(); return; }
+            if (!fallbackTimer) fallbackTimer = setTimeout(finish, 400);
           }
+          addEventListener('minivoice-insets', check);
           observer.observe(document.documentElement, {subtree:true, childList:true, attributes:true, attributeFilter:['data-ready']});
           check();
-        });
+        }, { once: true });
         globalThis.MiniVoiceHost = {
           platform: 'ios',
           wallRenderer: 'single-surface',
@@ -615,11 +643,16 @@ private final class SharedPlayerHost: NSObject, WKScriptMessageHandler, WKURLSch
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        (webView as? SharedContentWebView)?.resetCommittedNavigation()
         recordNavigationStage(.provisional, navigation: navigation)
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         recordNavigationStage(.committed, navigation: navigation)
+        if let contentWeb = webView as? SharedContentWebView {
+            contentWeb.markCommittedNavigation()
+            contentWeb.publishInsets(force: true)
+        }
     }
 
     private func navigationFailed(_ navigation: WKNavigation?, stage: WebHostDiagnostics.Stage, error: Error) {
@@ -678,7 +711,7 @@ private final class SharedPlayerHost: NSObject, WKScriptMessageHandler, WKURLSch
         cancelResourceLoads()
         Task { await library.invalidateArtworkMemory() }
         beginWebSession(.recovery)
-        installBridgeScript(in: webView.configuration.userContentController)
+        installBridgeScript(in: webView.configuration.userContentController, insetsSeed: (webView as? SharedContentWebView)?.currentInsetsSeed ?? "")
         trackNavigation(webView.reload())
     }
 
@@ -737,23 +770,48 @@ private final class SharedContentWebView: WKWebView {
     }
     private var observingHinge = false
     private var hingeAvailable = false
+    private var hasCommittedMainFrame = false
+    private(set) var currentInsetsSeed = ""
+    var onInsetsSeedChange: ((String) -> Void)?
+
+    func resetCommittedNavigation() {
+        hasCommittedMainFrame = false
+        lastInsets = ""
+    }
+
+    func markCommittedNavigation() {
+        hasCommittedMainFrame = true
+        lockPageZoom()
+    }
+
+    func lockPageZoom() {
+        scrollView.isScrollEnabled = false
+        scrollView.pinchGestureRecognizer?.isEnabled = false
+        scrollView.bouncesZoom = false
+        if scrollView.minimumZoomScale != 1 { scrollView.minimumZoomScale = 1 }
+        if scrollView.maximumZoomScale != 1 { scrollView.maximumZoomScale = 1 }
+        if scrollView.zoomScale != 1 { scrollView.zoomScale = 1 }
+        if pageZoom != 1 { pageZoom = 1 }
+    }
+
     override func didMoveToWindow() {
-        super.didMoveToWindow(); updateCanvasBackground()
+        super.didMoveToWindow(); updateCanvasBackground(); lockPageZoom()
         if #available(iOS 27.1, *), !observingHinge {
             observingHinge = true
             addInteraction(UIHingeInteraction { [weak self] _, update in
                 self?.hingeAvailable = update.hinge != nil
+                self?.publishInsets()
                 self?.setNeedsLayout()
             })
         }
+        publishInsets()
     }
     private var lastInsets = ""
     override func safeAreaInsetsDidChange() { super.safeAreaInsetsDidChange(); publishInsets() }
     override func layoutSubviews() { super.layoutSubviews(); publishInsets() }
     func publishInsets(force: Bool = false) {
         updateCanvasBackground()
-        scrollView.pinchGestureRecognizer?.isEnabled = false
-        scrollView.bouncesZoom = false
+        lockPageZoom()
         let safe = safeAreaInsets
         var hasDivision = hingeAvailable
         var occlusions: [[String: CGFloat]] = []
@@ -770,10 +828,16 @@ private final class SharedContentWebView: WKWebView {
             }
         }
         let occlusionJSON = String(data: (try? JSONSerialization.data(withJSONObject: occlusions, options: [.sortedKeys])) ?? Data("[]".utf8), encoding: .utf8) ?? "[]"
+        guard window != nil, bounds.width > 0, bounds.height > 0 else { return }
+        let seed = "(()=>{window.miniVoiceOcclusions=\(occlusionJSON);window.miniVoiceFold={duo:\(hasDivision),top:\(foldTop),bottom:\(foldBottom),left:\(foldLeft),right:\(foldRight)};window.__mvInsetsReady=true;const s=document.documentElement?.style;if(s){s.setProperty('--mv-safe-top','\(safe.top)px');s.setProperty('--mv-safe-bottom','\(safe.bottom)px');s.setProperty('--mv-safe-left','\(safe.left)px');s.setProperty('--mv-safe-right','\(safe.right)px');}})();"
+        if seed != currentInsetsSeed {
+            currentInsetsSeed = seed
+            onInsetsSeedChange?(seed)
+        }
         let key = "\(occlusionJSON)-\(safe)-\(bounds.size)-\(contentStyle)-\(foldTop)-\(foldBottom)-\(foldLeft)-\(foldRight)-\(hasDivision)"
-        guard (force || key != lastInsets), url != nil else { return }
+        guard hasCommittedMainFrame, (force || key != lastInsets), url != nil else { return }
         lastInsets = key
-        let script = "(()=>{window.miniVoiceOcclusions=\(occlusionJSON);window.miniVoiceFold={duo:\(hasDivision),top:\(foldTop),bottom:\(foldBottom),left:\(foldLeft),right:\(foldRight)};const s=document.documentElement.style;s.setProperty('--mv-safe-top','\(safe.top)px');s.setProperty('--mv-safe-bottom','\(safe.bottom)px');s.setProperty('--mv-safe-left','\(safe.left)px');s.setProperty('--mv-safe-right','\(safe.right)px');dispatchEvent(new Event('minivoice-insets'));})()"
+        let script = "(()=>{window.miniVoiceOcclusions=\(occlusionJSON);window.miniVoiceFold={duo:\(hasDivision),top:\(foldTop),bottom:\(foldBottom),left:\(foldLeft),right:\(foldRight)};window.__mvInsetsReady=true;const s=document.documentElement?.style;if(s){s.setProperty('--mv-safe-top','\(safe.top)px');s.setProperty('--mv-safe-bottom','\(safe.bottom)px');s.setProperty('--mv-safe-left','\(safe.left)px');s.setProperty('--mv-safe-right','\(safe.right)px');}dispatchEvent(new Event('minivoice-insets'));})()"
         evaluateJavaScript(script, completionHandler: nil)
     }
 }

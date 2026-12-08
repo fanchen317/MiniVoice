@@ -102,6 +102,7 @@ test('falls back to global safe insets when no localized occlusions are reported
 import { duoChromeGeometry } from '../src/components/duoChromeGeometry.js';
 import { duoWallFocusRegion } from '../src/components/duoCatalogLayout.js';
 import { mobileWallViewport } from '../src/wallLayout.js';
+import { mobileWallScale } from '../src/mobileWallZoom.js';
 
 test('duoWallFocusRegion centers focused card cleanly without overlapping toolbar, expanded dock, or occlusions in all 6 Duo postures', () => {
  const cases = [
@@ -112,6 +113,7 @@ test('duoWallFocusRegion centers focused card cleanly without overlapping toolba
   ['open-portrait', 669, 951, { top: 82, bottom: 34, left: 0, right: 0 }, [{ x: 525, y: 0, width: 144, height: 82 }], {}, 334.5],
   ['open-landscape', 951, 669, { top: 0, bottom: 34, left: 0, right: 84 }, [{ x: 867, y: 0, width: 84, height: 124 }], {}, 475.5],
  ];
+ const compactWidths = [];
  for (const [name, w, h, safe, occ, opts, expectedCenterX] of cases) {
   const foldMid = opts.tableMode ? opts.foldMid : 0;
   const paneH = h - foldMid;
@@ -119,10 +121,9 @@ test('duoWallFocusRegion centers focused card cleanly without overlapping toolba
   const cat = duoCatalogLayout(w, h, safe, occ, opts);
   const chr = duoChromeGeometry(w, paneH, paneOcc, opts.foldGap || 0);
   const wf = duoWallFocusRegion(w, paneH, cat, chr, { tableMode: !!opts.tableMode, foldGap: opts.foldGap || 0, occlusions: paneOcc });
-  const maxSide = w < paneH ? Math.min(480, Math.round(w * 0.72)) : 0;
   const vp = mobileWallViewport(w, paneH, {}, {
    centered: true,
-   maxSide,
+   maxSide: wf.maxSide,
    regionLeft: wf.contentLeft,
    regionRight: opts.foldLeft ? Math.min(opts.foldLeft, wf.contentRight) : wf.contentRight,
    regionTop: wf.contentTop,
@@ -131,7 +132,8 @@ test('duoWallFocusRegion centers focused card cleanly without overlapping toolba
   });
   const cardTop = vp.y - vp.side / 2, cardBottom = vp.y + vp.side / 2;
   const cardLeft = vp.x - vp.side / 2, cardRight = vp.x + vp.side / 2;
-  const dockTop = paneH - (paneH - chr.dock.y - 56) - 84;
+  const dockTop = paneH - wf.expandedBottomGap - 84;
+  if (name.startsWith('outer-') || name === 'table-portrait') compactWidths.push(vp.side * mobileWallScale(100));
   assert.ok(Math.abs(vp.x - expectedCenterX) <= 1, `${name} centerX=${vp.x} expected=${expectedCenterX}`);
   assert.ok(cardTop >= wf.menuTop + wf.wallBtn + 10, `${name} cardTop=${cardTop} collides toolbar bottom=${wf.menuTop + wf.wallBtn}`);
   assert.ok(cardBottom <= dockTop - 10, `${name} cardBottom=${cardBottom} collides expanded dockTop=${dockTop}`);
@@ -144,6 +146,29 @@ test('duoWallFocusRegion centers focused card cleanly without overlapping toolba
   for (const o of paneOcc) {
    const overlaps = cardLeft < o.x + o.width && cardRight > o.x && cardTop < o.y + o.height && cardBottom > o.y;
    assert.equal(overlaps, false, `${name} focused card overlaps occlusion ${JSON.stringify(o)}`);
+  }
+ }
+ assert.equal(new Set(compactWidths).size, 1, `100% card sizes differ: ${compactWidths}`);
+ assert.ok(compactWidths[0] >= 230, 'compact focus remains readable');
+});
+
+test('Duo outer landscape keeps expanded and compact controls at the bottom around either corner', () => {
+ const width = 678, height = 466;
+ for (const x of [0, width - 84]) {
+  const occlusions = [{ x, y: height - 80, width: 84, height: 80 }];
+  const safe = { [x === 0 ? 'left' : 'right']: 84, bottom: 34 };
+  const catalog = duoCatalogLayout(width, height, safe, occlusions);
+  const chrome = duoChromeGeometry(width, height, occlusions);
+  const wall = duoWallFocusRegion(width, height, catalog, chrome, { occlusions });
+  assert.equal(wall.dockBottomGap, 14);
+  assert.equal(wall.expandedBottomGap, 14);
+  assert.equal(wall.settingsBottomGap, 14);
+  const settingsLeft = width - wall.settingsRight - 56;
+  const dockLeft = wall.dockCenter - wall.dockWidth / 2;
+  const dockRight = wall.dockCenter + wall.dockWidth / 2;
+  assert.ok(dockRight + 12 <= settingsLeft);
+  for (const [left, right] of [[wall.dockLeft, wall.dockLeft + 56], [dockLeft, dockRight], [settingsLeft, settingsLeft + 56]]) {
+   assert.ok(right <= x || left >= x + 84, `control overlaps the reserved corner at ${x}: [${left}, ${right}]`);
   }
  }
 });

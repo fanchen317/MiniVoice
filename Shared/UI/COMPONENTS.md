@@ -797,3 +797,5 @@ PortablePlayer 持有开合状态，DrawerLayer 保留同一面板节点承接�
 音乐墙全屏展开与「收起播放器」返回时（`useWallChromeMotion`），`SearchControl`（`.mv-toolbar>.mv-search-control`）在 `.style-wall` 下与侧栏按钮、播放栏、音乐墙设置按钮严格共用同一 `--wall-chrome-motion`（`420ms`）、`--wall-chrome-ease`（`cubic-bezier(.22,1,.36,1)`）、`opacity 280ms ease` 及 `visibility` 延迟；退场位移同时纳入 `--mv-safe-right` 与 `--mv-chrome-search-right`（侧栏纳入 `--mv-safe-left` 与 `--mv-chrome-menu-left`），进入全屏前收起展开态搜索框，确保 Android 与 iOS（含 Duo 局部避让）收起全屏后四颗控件同步从屏幕边缘滑入淡出。
 
 `duoWallFocusRegion` 在 `duoCatalogLayout` 与 `duoChromeGeometry` 基础上计算 iPhone Duo 六种姿态下音乐墙聚焦卡片的精确可用矩形（`contentLeft / contentRight / contentTop / contentBottom / minCardTop`）以及匹配的展开播放条水平中心（`dockCenter / dockWidth`）；`mobileWallViewport` 支持可选 `regionTop / regionBottom / minCardTop` 约束，`Wall` 在 `wallLocalized` 模式下读取对应 CSS 变量并同步更新聚焦卡尺寸与中心，`mobilePlayer.css` 将 `book-mode` 展开播放条水平中心对齐至左半屏内容中心，保证全部 6 种 Duo 形态下聚焦卡片与展开播放条视觉居中且不与顶部按钮、底栏、折痕或系统遮挡重叠。
+
+Duo 外屏横竖屏和半折竖屏下半区共用聚焦卡尺寸基准，由 `duoWallFocusRegion` 发布给 `Wall`。用户缩放沿用原相机时序和持久化规则，实际可用区过小时继续限制卡片边长。外屏横屏以各控件的实际矩形单独计算底部避让，优先沿底边横移圆钮或收窄居中的展开播放条，保留五个 44px 传输控件的空间。碰撞观察器按设置按钮自己的静止底距判断是否抬升。播放栏继续用同一个节点完成开合，由现有减弱动态规则控制过渡。专项测试覆盖旋转时的卡片尺寸、左右下角遮挡和播放栏收起及展开的位置。
